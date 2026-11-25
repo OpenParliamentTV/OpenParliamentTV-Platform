@@ -69,11 +69,7 @@ function statsIndexMappingBody($bulkSettings = false)
                 // true = session-chair text. Excluded from every default query.
                 'procedural' => ['type' => 'boolean'],
 
-                // `date` is a plain epoch-SECOND long, not a date type: min/max
-                // aggregations on a date field come back in milliseconds while
-                // range queries take seconds, and mixing the two silently yields
-                // first-use dates in the year 46398. Date histograms run on
-                // `date_string`, which is a real date field.
+                // `date` is the speech's start as a plain epoch-SECOND long, for comparing instants. `date_string` is the calendar day the speech is counted on, read from its start time in the offset that time carries: date scopes, histograms and first/last-use days all run on it, and its aggregates come back formatted as `value_as_string`. Never read the numeric `value` of an aggregate on `date_string` — it is in milliseconds, and treating it as seconds yields dates in the year 46398.
                 'date'        => ['type' => 'long'],
                 'date_string' => ['type' => 'date', 'format' => 'yyyy-MM-dd'],
 

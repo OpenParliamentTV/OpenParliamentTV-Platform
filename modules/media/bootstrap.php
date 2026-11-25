@@ -89,7 +89,7 @@
             $textContentsHTMLRaw = '';
         }
 
-        $formattedDate = date("d.m.Y", strtotime($speech["attributes"]["dateStart"]));
+        $formattedDate = optvFormatDate($speech["attributes"]["dateStart"], "d.m.Y");
 
         $speakerLabel = $mainSpeaker ? $mainSpeaker['attributes']['label'] : '';
         $factionLabel = $mainFaction ? $mainFaction['attributes']['label'] : '';

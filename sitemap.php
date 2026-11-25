@@ -40,11 +40,8 @@ function sitemapUrl($loc, $lastmod = null, $changefreq = 'monthly', $priority = 
 /** Normalise a DB timestamp/date to YYYY-MM-DD, or null. */
 function sitemapDate($value)
 {
-    if (empty($value)) {
-        return null;
-    }
-    $ts = strtotime($value);
-    return $ts ? date('Y-m-d', $ts) : null;
+    $date = optvFormatDate($value, 'Y-m-d');
+    return $date === '' ? null : $date;
 }
 
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";

@@ -218,7 +218,7 @@ if (in_array($type, $INFO_TYPES, true)) {
     $epNum = $rels['electoralPeriod']['data']['attributes']['number'] ?? '';
 
     // Full date formatting (same DD.MM.YYYY as the media card dates).
-    $fmtDate = function ($d) { return !empty($d) ? date('d.m.Y', strtotime($d)) : ''; };
+    $fmtDate = function ($d) { return optvFormatDate($d, 'd.m.Y'); };
     $sub = function (array $parts) {
         return implode('  ·  ', array_filter($parts, function ($p) { return $p !== '' && $p !== null; }));
     };

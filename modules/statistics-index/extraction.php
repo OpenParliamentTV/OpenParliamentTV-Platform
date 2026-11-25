@@ -8,6 +8,8 @@
  * context in the indexed document, while annotations carry the real one.
  */
 
+require_once(__DIR__ . '/../utilities/functions.php'); // optvFormatDate()
+
 /**
  * The credited main speaker's Wikidata id.
  *
@@ -116,14 +118,24 @@ function statsIndexExtractDate($speechData)
 }
 
 /**
- * Speech start as YYYY-MM-DD.
+ * The calendar day a speech is counted on, as YYYY-MM-DD.
+ *
+ * Read from the speech's own start time in the offset it carries, so a speech that begins at 00:03 local time counts on that day wherever the indexer runs. A node that holds only an epoch has no local day to read and is counted on its UTC day.
  *
  * @param array $speechData A media node.
  * @return string|null
  */
 function statsIndexExtractDateString($speechData)
 {
+    $dateStart = $speechData['attributes']['dateStart'] ?? null;
+    if (is_string($dateStart) && !is_numeric($dateStart)) {
+        $day = optvFormatDate($dateStart, 'Y-m-d');
+        if ($day !== '') {
+            return $day;
+        }
+    }
+
     $timestamp = statsIndexExtractDate($speechData);
 
-    return $timestamp === null ? null : date('Y-m-d', $timestamp);
+    return $timestamp === null ? null : gmdate('Y-m-d', $timestamp);
 }

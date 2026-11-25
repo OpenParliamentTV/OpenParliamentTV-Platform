@@ -319,11 +319,8 @@ function exportAbsoluteTime(?string $dateStart, $offsetSeconds): ?string {
 
 /** "Y-m-d" date of a media/session dateStart, or null. */
 function exportDateOnly(?string $dateStart): ?string {
-    if (empty($dateStart)) {
-        return null;
-    }
-    $ts = strtotime($dateStart);
-    return $ts === false ? null : date('Y-m-d', $ts);
+    $date = optvFormatDate($dateStart, 'Y-m-d');
+    return $date === '' ? null : $date;
 }
 
 /**

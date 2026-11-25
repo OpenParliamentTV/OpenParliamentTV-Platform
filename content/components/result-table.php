@@ -136,7 +136,7 @@ if ($auth["meta"]["requestStatus"] != "success") {
 							gmdate("H:i:s", $duration) : 
 							gmdate("i:s", $duration);
 
-						$formattedDate = date("d.m.Y", strtotime($result_item["attributes"]["dateStart"]));
+						$formattedDate = optvFormatDate($result_item["attributes"]["dateStart"], "d.m.Y");
 						
 						$mainSpeaker = mediaMainSpeaker($result_item["annotations"]['data'] ?? [], $result_item["relationships"]["people"]['data'] ?? []);
 						$mainFaction = mediaMainFaction($result_item["annotations"]['data'] ?? [], $result_item["relationships"]["organisations"]['data'] ?? []);

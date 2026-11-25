@@ -27,6 +27,7 @@ require_once(__DIR__ . '/../search/opensearch.php');
 require_once(__DIR__ . '/../statistics-index/stemming.php');
 require_once(__DIR__ . '/../statistics-index/text-processing.php'); // statsIndexGetStopwords()
 require_once(__DIR__ . '/../../api/v1/utilities.php');
+require_once(__DIR__ . '/../utilities/functions.php'); // optvFormatDate()
 
 /**
  * Bucket ceiling for per-faction aggregations. Parliaments have single-digit
@@ -91,17 +92,25 @@ function statsQueryScopeFilters(array $options)
         $filters[] = ['terms' => ['faction_id' => array_values($options['factions'])]];
     }
 
-    $range = [];
-    if (!empty($options['dateFrom'])) {
-        $range['gte'] = is_numeric($options['dateFrom'])
-            ? (int) $options['dateFrom'] : strtotime($options['dateFrom']);
+    // A date bound selects whole calendar days on `date_string`, the day each speech is counted on, so both ends are inclusive and no timezone enters the comparison. A numeric bound is an instant and compares against the epoch in `date`. A bound that is not a date is passed on as it is, which makes the query fail instead of running unscoped.
+    $dayRange = [];
+    $instantRange = [];
+    foreach (['dateFrom' => 'gte', 'dateTo' => 'lte'] as $option => $operator) {
+        if (empty($options[$option])) {
+            continue;
+        }
+        if (is_numeric($options[$option])) {
+            $instantRange[$operator] = (int) $options[$option];
+            continue;
+        }
+        $day = optvFormatDate($options[$option], 'Y-m-d');
+        $dayRange[$operator] = $day !== '' ? $day : $options[$option];
     }
-    if (!empty($options['dateTo'])) {
-        $range['lte'] = is_numeric($options['dateTo'])
-            ? (int) $options['dateTo'] : strtotime($options['dateTo']);
+    if (!empty($dayRange)) {
+        $filters[] = ['range' => ['date_string' => $dayRange]];
     }
-    if (!empty($range)) {
-        $filters[] = ['range' => ['date' => $range]];
+    if (!empty($instantRange)) {
+        $filters[] = ['range' => ['date' => $instantRange]];
     }
 
     // Anything the caller meant as a scope but this lane cannot express has to be
@@ -279,7 +288,7 @@ function statsQueryWordTrends(array $words, array $options = [])
                         'order' => ['form_count' => 'desc']],
             'aggs'  => ['form_count' => ['sum' => ['field' => 'count']]],
         ],
-        'first_use'   => ['min' => ['field' => 'date']],
+        'first_use'   => ['min' => ['field' => 'date_string']],
         'total'       => ['sum' => ['field' => 'count']],
     ];
 
@@ -355,11 +364,11 @@ function statsQueryWordTrends(array $words, array $options = [])
         }
         $entry['forms'] = $forms;
 
-        $firstUse = $bucket['first_use']['value'] ?? null;
+        // `date_string` is a day, and its mapping formats the aggregate as YYYY-MM-DD.
+        $firstUse = $bucket['first_use']['value_as_string'] ?? null;
         if ($firstUse !== null) {
-            // `date` is epoch seconds (a long, not a date field), so no /1000 here.
             $entry['firstUse'] = [
-                'date'        => date('Y-m-d', (int) $firstUse),
+                'date'        => $firstUse,
                 'surfaceForm' => $forms[0]['word'] ?? $word,
             ];
         }
@@ -483,8 +492,8 @@ function statsQuerySpeakerVocabulary($speakerId, $limit = 50, $parliament = null
                             'order' => ['frequency' => 'desc']],
                 'aggs'  => [
                     'frequency' => ['sum' => ['field' => 'count']],
-                    'first_used' => ['min' => ['field' => 'date']],
-                    'last_used'  => ['max' => ['field' => 'date']],
+                    'first_used' => ['min' => ['field' => 'date_string']],
+                    'last_used'  => ['max' => ['field' => 'date_string']],
                 ],
             ],
             'total_words'  => ['sum' => ['field' => 'count']],
@@ -503,10 +512,8 @@ function statsQuerySpeakerVocabulary($speakerId, $limit = 50, $parliament = null
             'word'        => $bucket['key'],
             'frequency'   => (int) $bucket['frequency']['value'],
             'speechCount' => (int) $bucket['doc_count'],
-            'firstUsed'   => isset($bucket['first_used']['value'])
-                ? date('Y-m-d', (int) $bucket['first_used']['value']) : null,
-            'lastUsed'    => isset($bucket['last_used']['value'])
-                ? date('Y-m-d', (int) $bucket['last_used']['value']) : null,
+            'firstUsed'   => $bucket['first_used']['value_as_string'] ?? null,
+            'lastUsed'    => $bucket['last_used']['value_as_string'] ?? null,
         ];
     }
 
@@ -1205,6 +1212,7 @@ function statsQueryAutocomplete($query, $maxResults = 10, $factionFilter = null,
                 'aggs'  => [
                     'frequency' => ['sum' => ['field' => 'count']],
                     'last_used' => ['max' => ['field' => 'date']],
+                    'last_used_day' => ['max' => ['field' => 'date_string']],
                 ],
             ],
         ],
@@ -1222,8 +1230,7 @@ function statsQueryAutocomplete($query, $maxResults = 10, $factionFilter = null,
             'frequency'     => (int) $bucket['frequency']['value'],
             'speech_count'  => (int) $bucket['doc_count'],
             'last_used'     => isset($bucket['last_used']['value']) ? (int) $bucket['last_used']['value'] : null,
-            'last_used_string' => isset($bucket['last_used']['value'])
-                ? date('Y-m-d', (int) $bucket['last_used']['value']) : null,
+            'last_used_string' => $bucket['last_used_day']['value_as_string'] ?? null,
             'type'          => strpos($bucket['key'], $query) === 0 ? 'prefix' : 'substring',
         ];
     }

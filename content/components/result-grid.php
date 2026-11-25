@@ -264,7 +264,7 @@ if ($totalResults != 0) {
 			// three display a speech identically.
 			$mediaItem = mediaQueueNode($result_item);
 
-			$formattedDate = date("d.m.Y", strtotime($mediaItem["attributes"]["dateStart"]));
+			$formattedDate = optvFormatDate($mediaItem["attributes"]["dateStart"], "d.m.Y");
 
 			if ($sortFactor == 'topic' && $mediaItem["attributes"]["title"] != $currentAgendaItem) {
 				echo '<div class="sortDivider"><b>'.h($formattedDate).' - '.h($mediaItem["attributes"]["title"]).'</b><span class="icon-down" style="font-size: 0.9em;"></span></div>';

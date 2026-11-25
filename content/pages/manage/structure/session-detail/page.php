@@ -7,9 +7,15 @@
     // Get ID parts
     $idParts = optvParseStringId($sessionData["id"] ?? "");
     
-    // Format dates for form fields (convert from ISO to datetime-local format)
-    $sessionData["SessionDateStart"] = date('Y-m-d\TH:i', strtotime($sessionData["SessionDateStart"]));
-    $sessionData["SessionDateEnd"] = date('Y-m-d\TH:i', strtotime($sessionData["SessionDateEnd"]));
+    // The form edits the wall clock of each value and hands its UTC offset back on save: a stored "2026-11-24T10:00:00+01:00" is shown as 10:00 and written back with +01:00. A value stored without an offset is written back without one.
+    $sessionDateFields = [];
+    foreach (["SessionDateStart", "SessionDateEnd"] as $sessionDateField) {
+        $storedDate = (string) ($sessionData[$sessionDateField] ?? "");
+        $sessionDateFields[$sessionDateField] = [
+            "value" => optvFormatDate($storedDate, 'Y-m-d\TH:i:s'),
+            "offset" => preg_match('/:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})$/', $storedDate) ? optvFormatDate($storedDate, 'P') : "",
+        ];
+    }
 
  ?>
 
@@ -33,16 +39,16 @@
                                     <div class="col-md-6">
                                         <div class="mb-3">
                                             <label for="SessionDateStart" class="form-label"><?= L::dateStart(); ?></label>
-                                            <input type="datetime-local" class="form-control" id="SessionDateStart" name="SessionDateStart" 
-                                                   value="<?= h($sessionData["SessionDateStart"]); ?>">
+                                            <input type="datetime-local" step="1" class="form-control" id="SessionDateStart" name="SessionDateStart"
+                                                   value="<?= hAttr($sessionDateFields["SessionDateStart"]["value"]); ?>" data-offset="<?= hAttr($sessionDateFields["SessionDateStart"]["offset"]); ?>">
                                             <div class="invalid-feedback">
                                                 <?= L::messageErrorFieldRequired(); ?>
                                             </div>
                                         </div>
                                         <div class="mb-3">
                                             <label for="SessionDateEnd" class="form-label"><?= L::dateEnd(); ?></label>
-                                            <input type="datetime-local" class="form-control" id="SessionDateEnd" name="SessionDateEnd" 
-                                                   value="<?= h($sessionData["SessionDateEnd"]); ?>">
+                                            <input type="datetime-local" step="1" class="form-control" id="SessionDateEnd" name="SessionDateEnd"
+                                                   value="<?= hAttr($sessionDateFields["SessionDateEnd"]["value"]); ?>" data-offset="<?= hAttr($sessionDateFields["SessionDateEnd"]["offset"]); ?>">
                                             <div class="invalid-feedback">
                                                 <?= L::messageErrorFieldRequired(); ?>
                                             </div>
@@ -172,17 +178,27 @@ $(function() {
         form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
         form.querySelectorAll('.invalid-feedback').forEach(el => el.textContent = '');
 
-        const formData = new FormData(form);
-        const data = {};
-        formData.forEach((value, key) => {
-            // Convert datetime-local values to ISO format
-            if (key === 'SessionDateStart' || key === 'SessionDateEnd') {
-                const date = new Date(value);
-                data[key] = date.toISOString();
-            } else {
-                data[key] = value;
+        // Only changed fields are sent. Each goes back as the wall clock shown in the form plus the offset the stored value carried, so the time passes through neither the browser's nor the server's timezone.
+        const data = { id: new FormData(form).get('id') };
+        let hasEmptyField = false;
+        ['SessionDateStart', 'SessionDateEnd'].forEach(key => {
+            const input = form.elements[key];
+            if (input.value === initialFormState[key]) {
+                return;
             }
+            if (!input.value) {
+                input.classList.add('is-invalid');
+                input.nextElementSibling.textContent = <?= json_encode(L::messageErrorFieldRequired(), JSON_HEX_QUOT | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE) ?>;
+                hasEmptyField = true;
+                return;
+            }
+            // A datetime-local value omits the seconds when they are zero.
+            const wallClock = input.value.length === 16 ? input.value + ':00' : input.value;
+            data[key] = wallClock + input.dataset.offset;
         });
+        if (hasEmptyField || Object.keys(data).length === 1) {
+            return;
+        }
 
         // Debug log
         console.log('Form submission data:', data);

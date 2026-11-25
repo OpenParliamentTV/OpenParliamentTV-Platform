@@ -29,12 +29,13 @@
 		return (total >= 3600 ? pad2(h) + ":" : "") + pad2(m) + ":" + pad2(s);
 	}
 
-	/** Mirrors the partial's date("d.m.Y"). */
+	/**
+	 * Mirrors the partial's optvFormatDate(…, "d.m.Y"): the date as the timestamp itself states it. Reading the digits instead of going through Date keeps it from being converted into the viewer's timezone.
+	 */
 	function formatDate(iso) {
 		if (!iso) { return ""; }
-		var d = new Date(iso);
-		if (isNaN(d.getTime())) { return iso; }
-		return pad2(d.getDate()) + "." + pad2(d.getMonth() + 1) + "." + d.getFullYear();
+		var parts = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso));
+		return parts ? parts[3] + "." + parts[2] + "." + parts[1] : iso;
 	}
 
 	function el(tag, className) {

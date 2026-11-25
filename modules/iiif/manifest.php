@@ -34,7 +34,7 @@ function iiifGenerateMediaManifest(string $mediaID): ?array {
 
     $sessionID = $rel['session']['data']['id'] ?? '';
     $agendaTitle = $rel['agendaItem']['data']['attributes']['title'] ?? '';
-    $formattedDate = !empty($attr['dateStart']) ? date('d.m.Y', strtotime($attr['dateStart'])) : '';
+    $formattedDate = optvFormatDate($attr['dateStart'] ?? '', 'd.m.Y');
 
     $speaker = mediaMainSpeaker($speech['annotations']['data'] ?? [], $rel['people']['data'] ?? []);
     $faction = mediaMainFaction($speech['annotations']['data'] ?? [], $rel['organisations']['data'] ?? []);
@@ -109,7 +109,7 @@ function iiifBuildMediaMetadata(array $speech): array {
         iiifMetaEntry(L::parliament(), $attr['parliamentLabel'] ?? ''),
         iiifMetaEntry(L::electoralPeriod(), $rel['electoralPeriod']['data']['attributes']['number'] ?? ''),
         iiifMetaEntry(L::session(), $rel['session']['data']['attributes']['number'] ?? ''),
-        iiifMetaEntry(L::date(), !empty($attr['dateStart']) ? date('Y-m-d', strtotime($attr['dateStart'])) : ''),
+        iiifMetaEntry(L::date(), optvFormatDate($attr['dateStart'] ?? '', 'Y-m-d')),
         iiifMetaEntry(L::contextmainSpeaker(), $speaker['attributes']['label'] ?? ''),
         iiifMetaEntry(L::faction(), $faction['attributes']['label'] ?? ''),
         iiifMetaEntry(L::agendaItem(), $rel['agendaItem']['data']['attributes']['title'] ?? ''),
@@ -196,7 +196,7 @@ function iiifGenerateSessionManifest(string $sessionID): ?array {
             iiifMetaEntry(L::parliament(), $parliamentLabel),
             iiifMetaEntry(L::electoralPeriod(), $epNumber),
             iiifMetaEntry(L::session(), $sessionNumber),
-            iiifMetaEntry(L::date(), !empty($sAttr['dateStart']) ? date('Y-m-d', strtotime($sAttr['dateStart'])) : ''),
+            iiifMetaEntry(L::date(), optvFormatDate($sAttr['dateStart'] ?? '', 'Y-m-d')),
         ])),
         'requiredStatement' => iiifRequiredStatement($parliamentLabel),
         'provider' => iiifProvider(),

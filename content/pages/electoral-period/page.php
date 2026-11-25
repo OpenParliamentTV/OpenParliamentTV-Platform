@@ -19,8 +19,8 @@ $flatDataArray = flattenEntityJSON($apiResult["data"]);
 						<h2><?= h($apiResult["data"]["attributes"]["number"]) ?>. <?= L::electoralPeriod() ?></h2>
 						<div><?php 
 							if ($apiResult["data"]["attributes"]["dateStart"]) {
-								$formattedDateStart = date("d.m.Y", strtotime($apiResult["data"]["attributes"]["dateStart"]));
-								$formattedDateEnd = ($apiResult["data"]["attributes"]["dateEnd"]) ? date("d.m.Y", strtotime($apiResult["data"]["attributes"]["dateEnd"])) : "";
+								$formattedDateStart = optvFormatDate($apiResult["data"]["attributes"]["dateStart"], "d.m.Y");
+								$formattedDateEnd = optvFormatDate($apiResult["data"]["attributes"]["dateEnd"], "d.m.Y");
 								echo h($formattedDateStart." – ".$formattedDateEnd); 
 							}
 						?></div>
@@ -75,7 +75,7 @@ $flatDataArray = flattenEntityJSON($apiResult["data"]);
 						];
 						$entityItemOptions = [
 							"showThumbnail" => false,
-							"typeLabel" => date("d.m.Y", strtotime($relationshipItem["data"]["attributes"]["dateStart"])),
+							"typeLabel" => optvFormatDate($relationshipItem["data"]["attributes"]["dateStart"], "d.m.Y"),
 						];
 						include(__DIR__."/../../components/entity-item.php");
 					}

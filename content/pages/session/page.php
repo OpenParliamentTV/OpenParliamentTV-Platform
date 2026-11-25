@@ -19,12 +19,12 @@ $flatDataArray = flattenEntityJSON($apiResult["data"]);
 						<div><a href="../electoralPeriod/<?= hAttr($apiResult["data"]["relationships"]["electoralPeriod"]["data"]["id"]) ?>"><?= h($apiResult["data"]["relationships"]["electoralPeriod"]["data"]["attributes"]["number"]) ?>. <?= L::electoralPeriod() ?></a></div>
 						<h2 class="mt-2"><?= L::session() ?> <?= h($apiResult["data"]["attributes"]["number"]) ?></h2>
 						<div><?php 
-							$startDateParts = explode("T", $apiResult["data"]["attributes"]["dateStart"]);
-							$endDateParts = explode("T", $apiResult["data"]["attributes"]["dateEnd"]);
-							$sameDate = ($startDateParts[0] == $endDateParts[0]);
+							$sessionDateStart = $apiResult["data"]["attributes"]["dateStart"];
+							$sessionDateEnd = $apiResult["data"]["attributes"]["dateEnd"];
+							$sameDate = (optvFormatDate($sessionDateStart, "Y-m-d") == optvFormatDate($sessionDateEnd, "Y-m-d"));
 
-							$formattedDateStart = date("d.m.Y G:i", strtotime($apiResult["data"]["attributes"]["dateStart"]));
-							$formattedDateEnd = (!$sameDate) ? date("d.m.Y G:i", strtotime($apiResult["data"]["attributes"]["dateEnd"])) : date("G:i", strtotime($apiResult["data"]["attributes"]["dateEnd"]));
+							$formattedDateStart = optvFormatDate($sessionDateStart, "d.m.Y G:i");
+							$formattedDateEnd = optvFormatDate($sessionDateEnd, $sameDate ? "G:i" : "d.m.Y G:i");
 							echo h($formattedDateStart." – ".$formattedDateEnd); 
 						?></div>
 					</div>

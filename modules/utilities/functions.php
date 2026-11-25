@@ -4,6 +4,9 @@
 // loads the utilities can resolve var/ locations without its own include.
 require_once(__DIR__."/paths.php");
 
+// Content timestamp formatting (optvFormatDate) — templates, renderers and the statistics indexer all print stored dates through it.
+require_once(__DIR__."/dates.php");
+
 function optvArrayDiffAssocRecursive($array1, $array2)
 {
 	foreach($array1 as $key => $value){

@@ -56,7 +56,7 @@ if (isset($itemOptions["position"])) {
 }
 
 $formattedDuration = $itemDuration >= 3600 ? gmdate("H:i:s", $itemDuration) : gmdate("i:s", $itemDuration);
-$formattedDate = !empty($itemAttributes["dateStart"]) ? date("d.m.Y", strtotime($itemAttributes["dateStart"])) : '';
+$formattedDate = optvFormatDate($itemAttributes["dateStart"] ?? '', "d.m.Y");
 $speakerHtml = $itemOptions["speakerHtml"] ?? h($itemAttributes["speaker"] ?? '');
 $snippetHrefBase = $itemOptions["snippetHrefBase"] ?? ($itemOptions["href"] ?? '');
 ?>
