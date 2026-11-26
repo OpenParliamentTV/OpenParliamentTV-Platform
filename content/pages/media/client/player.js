@@ -331,7 +331,7 @@ function updatePlayer() {
 
 	var areaBottomContents = [];
 
-	if (config.display.ner) {
+	if (config.display.ner && playerData.annotations && playerData.annotations.length > 0) {
 		areaBottomContents = [
 			{
 				"type": "TimedContent",
