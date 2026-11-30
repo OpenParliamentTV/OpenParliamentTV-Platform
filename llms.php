@@ -22,9 +22,9 @@ $baseUrl = rtrim($config["dir"]["root"], '/');
 
 - [API documentation](<?= $baseUrl ?>/api): endpoints, parameters and examples
 - [OpenAPI specification](<?= $baseUrl ?>/api/openapi.yaml): machine-readable description of every endpoint
+- [Integration guide](https://github.com/OpenParliamentTV/OpenParliamentTV-Architecture/blob/main/PLATFORM-INTEGRATION.md): how to link to speeches, moments and quoted sentences (citation URLs and quote cards), and how to reuse subtitles, IIIF manifests, XML exports and feeds
 - [Search speeches](<?= $baseUrl ?>/api/v1/search/media?q=klima): full-text search over the transcripts, filterable by person, faction, document, topic and date; `/api/v1/search/{people|organisations|documents|terms}` searches the entities
 - Single items: any speech, person, organisation, document, term, session, agenda item or electoral period by ID, as `<?= $baseUrl ?>/api/v1/{type}/{id}`
-- [Entity dump](<?= $baseUrl ?>/api/v1/entityDump): all people, organisations, documents and terms in one response (ID, label, alternative labels, type)
 - Speech formats: `/api/v1/media/{id}/transcript.vtt` (WebVTT), `/api/v1/media/{id}?format=akomantoso` (Akoma Ntoso), `/api/v1/media/{id}?format=parlamint` (ParlaMint TEI), and IIIF manifests (see the OpenAPI specification)
 
 ## Usage

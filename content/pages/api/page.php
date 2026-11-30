@@ -24,9 +24,10 @@ $openapiURL = $config["dir"]["root"] . "/api/openapi.yaml";
 			<h2>API <?= L::documentation(); ?></h2>
 			<div class="alert bg-white">
 				<div class="mb-2">All data on Open Parliament TV can be requested via our <b>Open Data API</b>. Recently we are overrun by automated traffic from AI tools and bots, sometimes millions of requests per day of people wanting to scrape our entire dataset. To keep the service usable for all users, anonymous requests are now <b>rate-limited</b>. If you need unlimited requests, please get in touch so we can issue you an <b>API key</b>.</div>
-				<div class="mb-0">Scraping our entire dataset via the API is <b>completely unnecessary</b>, as <b>all raw speech data is published as JSON files</b> in GitHub repositories: 
+				<div class="mb-2">Scraping our entire dataset via the API is <b>completely unnecessary</b>, as <b>all raw speech data is published as JSON files</b> in GitHub repositories:
 					<?php $i = 0; foreach ($dataRepos as $repoURL): $i++; ?><a href="<?= hAttr($repoURL) ?>" target="_blank"><?= h(preg_replace('#^https?://github\.com/#', '', $repoURL)) ?></a><?= ($i < count($dataRepos) ? ", " : "") ?><?php endforeach; ?>.
 				</div>
+				<div class="mb-0">To link to speeches, moments or quoted sentences from your own site or app, or to reuse subtitles, IIIF manifests, XML exports and feeds, see the <a href="https://github.com/OpenParliamentTV/OpenParliamentTV-Architecture/blob/main/PLATFORM-INTEGRATION.md" target="_blank"><b>Integration Guide</b></a>.</div>
 			</div>
 			<ul class="nav nav-tabs" role="tablist">
 				<li class="nav-item">
