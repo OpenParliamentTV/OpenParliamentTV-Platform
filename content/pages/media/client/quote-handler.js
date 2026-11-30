@@ -76,9 +76,11 @@ function initQuoteDisplay() {
 	});
 }
 
+// The quote is the time range in `t` alone. The `f` checksum is not read here:
+// transcript spans are whole sentences and a shared selection is already
+// widened to whole sentences, so there is nothing left to trim.
 function processQuery() {
-	var queryT = getQueryVariable('t'),
-		queryF = getQueryVariable('f');
+	var queryT = getQueryVariable('t');
 	if (typeof queryT === "string") {
 		var t = queryT.split(",");
 		start = t[0];
@@ -87,72 +89,15 @@ function processQuery() {
 		start = null;
 		end = null;
 	}
-	if (typeof queryF === "string") {
-		var a = queryF.split(",");
-		prefix = a[0];
-		suffix = a[1];
-	} else {
-		prefix = null;
-		suffix = null;
-	}
 
-	var words = document.querySelectorAll('p:not([data-type="comment"]) span[data-start]');
+	var sentences = document.querySelectorAll('p:not([data-type="comment"]) span[data-start]');
 
 	if (start && end) {
-		for (var i = 0; i < words.length; i++) {
-			var wordStart = parseFloat(words[i].getAttribute("data-start"));
-			if (wordStart >= start && end > wordStart) {
-				words[i].classList.add("quote-highlight");
+		for (var i = 0; i < sentences.length; i++) {
+			var sentenceStart = parseFloat(sentences[i].getAttribute("data-start"));
+			if (sentenceStart >= start && end > sentenceStart) {
+				sentences[i].classList.add("quote-highlight");
 			}
-		}
-
-		if (prefix && suffix) {
-			// console.log(prefix, suffix);
-			var matches = Array.from(document.querySelectorAll(".quote-highlight"));
-			var matchesHash = matches
-				.map(function(t) {
-					var root = t.innerText
-						.trim()
-						.replace(/[^\w\s]|_/g, "")
-						.replace(/\s+/g, "")
-						.toLowerCase()
-						.trim();
-					return root.substr(0, 1).toUpperCase() + root.substr(1, 3);
-				})
-				.join("");
-
-			// console.log(matchesHash);
-
-			var prefixMatch = matchesHash.indexOf(prefix);
-			if (prefixMatch > 0) {
-				matches
-					.slice(
-						0,
-						matchesHash.substring(0, prefixMatch).split(/(?=[A-Z])/)
-						.length
-					)
-					.forEach(function(m) {
-						m.classList.add("quote-excluded");
-						m.classList.remove("quote-highlight");
-					});
-			}
-
-			var suffixMatch = matchesHash.indexOf(suffix);
-			if (suffixMatch < matchesHash.length - 1 - suffix.length) {
-				// matches.slice(0, matchesHash.substring(suffixMatch).split(/(?=[A-Z])/).length - 1).forEach(function (m) {
-				matches
-					.slice(
-						matches.length -
-						matchesHash.substring(suffixMatch).split(/(?=[A-Z])/).length +
-						suffix.split(/(?=[A-Z])/).length
-					)
-					.forEach(function(m) {
-						m.classList.add("quote-excluded");
-						m.classList.remove("quote-highlight");
-					});
-			}
-
-			// console.log(prefixMatch, suffixMatch);
 		}
 	}
 }
