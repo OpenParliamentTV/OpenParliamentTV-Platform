@@ -136,16 +136,17 @@ header .dropdown-menu {
 }
 
 header .navbar .navbar-text.brand {
-    padding-left: 44px;
+    padding-left: 39px;
     padding-right: 0px;
     flex-shrink: 0; /* Don't allow brand to shrink */
 }
 
+/* The mark is sized and placed so that the tip of its play icon points at the vertical centre of the capital O of the brand name */
 header .navbar .navbar-text.brand img {
     position: absolute;
-    top: 6px;
+    top: 6.7px;
     left: 16px;
-    width: 37px;
+    width: 32px;
     height: auto;
 }
 
