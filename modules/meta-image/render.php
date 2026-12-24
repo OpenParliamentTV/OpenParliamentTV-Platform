@@ -155,8 +155,10 @@ function metaImageDrawFooter($img, array $cfg, $countText) {
     $dividerLen = $totalW * (1 + ($f['dividerExtend'] ?? 0.4));
     imagefilledrectangle($img, (int) round($cw - $dividerLen), $f['dividerY'], $cw, $f['dividerY'], $fgCol);
 
-    // Mark: a touch bigger and sitting slightly higher than the wordmark centre.
-    metaImageDrawMark($img, $cfg, $rightX, (int) round($baseline - $wmSize * 0.52 - $markH / 2), $markH);
+    // Mark: placed so that the tip of its play icon points at the vertical centre of the capital O of the wordmark.
+    // imagettftext() takes points: 1pt = 96/72 px, and the centre of the O lies 0.358 of the pixel size above the baseline.
+    $oCentreY = $baseline - $wmSize * (96 / 72) * 0.358;
+    metaImageDrawMark($img, $cfg, $rightX, (int) round($oCentreY - $markH * ($f['markTipY'] ?? 0.5952)), $markH);
     $textX = $rightX + $markRenderW + $f['markGap'];
     imagettftext($img, $wmSize, 0, (int) round($textX - $b1[0]), (int) $baseline, $fgCol, $cfg['fonts']['primary'], $word1);
     if ($word2 !== '') {

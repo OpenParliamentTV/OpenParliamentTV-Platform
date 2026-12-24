@@ -98,6 +98,7 @@ return [
         'countSize'     => 30,
         'wordmarkSize'  => 30,
         'markHeight'    => 80,
+        'markTipY'      => 0.5952, // how far down the mark the tip of its play icon sits (share of the mark's height)
         'markGap'       => 28,
         'dividerExtend' => 0.22, // divider extends this fraction of the wordmark width past it (left)
     ],
