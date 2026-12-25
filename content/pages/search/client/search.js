@@ -489,7 +489,8 @@ function updateQuery() {
 	
 	// Use the new media results manager instead of the old updateResultList
 	if (mediaResultsManager && filterController) {
-		const formData = filterController.getSerializedForm();
+		// The form does not hold the view (grid, list, timeline): it stays as it is
+		const formData = mediaResultsManager.keepView(filterController.getSerializedForm());
 		mediaResultsManager.loadResults(formData);
 	}
 	
@@ -714,8 +715,9 @@ function updateTimelineViz() {
         electoralPeriodsData = resultsAttributes.electoralPeriods;
     }
     
-    // Calculate dynamic minDate from electoral periods data or use fallback
-    var dynamicMinDate = calculateTimelineMinDate(electoralPeriodsData, minDate.toISOString().slice(0,10));
+    // The bars lie under the slider of the time period filter and are drawn on its scale, from the first to the last date it can be set to, so that a bar stands where the handle of its date does
+    var rangeMinDate = filterController ? filterController.minDate : minDate;
+    var rangeMaxDate = filterController ? filterController.maxDate : maxDate;
     
     // Function to initialize timeline with electoral periods
     function initTimeline() {
@@ -723,17 +725,47 @@ function updateTimelineViz() {
             timelineViz = new TimelineViz({
                 container: 'timelineVizWrapper',
                 data: timelineData,
-                minDate: dynamicMinDate,
-                maxDate: maxDate,
+                minDate: rangeMinDate,
+                maxDate: rangeMaxDate,
                 showElectoralPeriods: true,
                 electoralPeriods: electoralPeriodsData || []
             });
         } else {
-            timelineViz.update(timelineData, dynamicMinDate, maxDate);
+            timelineViz.update(timelineData, rangeMinDate, rangeMaxDate);
         }
     }
     
     initTimeline();
+    placeTimelineWindow();
+}
+
+// Timeline view: the days the timeline shows, as a window on the bars of the time period filter, which makes it the mini map of the timeline. The results manager reports the days (onTimelineRange), and nulls when the timeline is gone
+var timelineWindowRange = null;
+
+function updateTimelineWindow(from, to) {
+    timelineWindowRange = from && to ? [from, to] : null;
+    placeTimelineWindow();
+}
+
+// The window lies on the bars as they are drawn (TimelineViz.render): a day is the share of the days between the first and the last date of the bars
+function placeTimelineWindow() {
+    var marker = document.getElementById('timelineWindow');
+    if (!marker) {
+        return;
+    }
+    if (!timelineWindowRange || !timelineViz) {
+        marker.hidden = true;
+        return;
+    }
+    var oneDay = 24 * 60 * 60 * 1000;
+    var days = Math.round(Math.abs((timelineViz.minDate - timelineViz.maxDate) / oneDay));
+    var share = function(day) {
+        return Math.max(0, Math.min(1, Math.round((new Date(day) - timelineViz.minDate) / oneDay) / (days || 1)));
+    };
+    var left = share(timelineWindowRange[0]), right = share(timelineWindowRange[1]);
+    marker.style.left = (100 * left) + '%';
+    marker.style.width = (100 * (right - left)) + '%';
+    marker.hidden = false;
 }
 
 function updateFactionChart() {
@@ -848,7 +880,8 @@ function initializeComponents() {
 	mediaResultsManager = getMediaResultsManager('#speechListContainer', {
 		mode: 'url-driven',
 		view: 'grid',
-		baseUrl: '/search'
+		baseUrl: '/search',
+		onTimelineRange: updateTimelineWindow
 	});
 
 	// Set up callback for chart updates when results are loaded

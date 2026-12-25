@@ -12,6 +12,8 @@
  * @var array $allowedParams    Current filters, carried into every link
  * @var string $highlightedName Speaker label, ?person= match wrapped in <em>
  * @var string|null $sortFactor 'topic' groups by agenda item, so the card drops its title
+ * @var string $resultView      'grid', 'list' or 'timeline' (result-grid.php)
+ * @var string $formattedDate   The speech's date, d.m.Y
  */
 
 require_once(__DIR__ . '/../../modules/utilities/security.php');
@@ -47,5 +49,27 @@ $mediaItemOptions = [
 	"snippets" => $result_item["_finds"] ?? null,
 	"actionsHtml" => $itemActions,
 ];
+
+if ($resultView === 'list') {
+	// A row: the agenda item has its own column, and the hit count stands in
+	// for the passages while the row is closed.
+	$mediaItemOptions["classes"] = '';
+	$mediaItemOptions["showTitle"] = true;
+	$mediaItemOptions["showHitCount"] = true;
+} elseif ($resultView === 'timeline') {
+	// A card on the time axis: data-group is the group it belongs to and the
+	// name of that group on the axis — the sitting day, or the agenda item when
+	// sorting by topic; data-date is the day for the marker on the time period
+	// filter.
+	$itemGroup = $formattedDate;
+	if ($sortFactor == 'topic' && ($mediaItem["attributes"]["title"] ?? '') !== '') {
+		$itemGroup .= ' – '.$mediaItem["attributes"]["title"];
+	}
+	$mediaItemOptions["classes"] = '';
+	$mediaItemOptions["dataAttrs"] = [
+		"date" => optvFormatDate($mediaItem["attributes"]["dateStart"], "Y-m-d"),
+		"group" => $itemGroup,
+	];
+}
 
 include 'media-item.php';

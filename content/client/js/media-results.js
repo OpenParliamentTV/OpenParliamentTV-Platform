@@ -6,6 +6,12 @@
  * - Embedded views (entity pages with multiple result containers)
  * 
  * Supports both grid and table views, with context-aware pagination.
+ *
+ * The grid component lays its speeches out in one of three ways — the card
+ * grid, a list with one row per speech, a timeline (media-timeline.js). Which
+ * one is part of the query (`view=list`, `view=timeline`; none is the grid), so
+ * it travels with the query like the sort does: into the address on URL-driven
+ * pages, and per result container on embedded ones.
  */
 
 class MediaResultsManager {
@@ -16,6 +22,13 @@ class MediaResultsManager {
         this.baseUrl = options.baseUrl || 'search'; // for URL-driven mode
         this.currentQuery = options.query || '';
         this.isLoading = false;
+        // Called with the first and the last day the timeline shows, and with
+        // nulls when there is no timeline
+        this.onTimelineRange = options.onTimelineRange || null;
+        this.timeline = null;
+        this.firstResultHref = null;
+        // The sort the timeline replaced with a date sort, to bring back on leaving it
+        this.sortBeforeTimeline = null;
         
         this.init();
     }
@@ -55,15 +68,27 @@ class MediaResultsManager {
             method: "POST",
             url: `${componentUrl}?a=search${includeAllParam}&queryOnly=1${paginationModeParam}${showHomeParam}&${query}`
         }).done((data) => {
+            this.destroyTimeline();
             $(this.container + ' .resultWrapper').html($(data));
             $(this.container + ' .loadingIndicator').hide();
             
-            // Set sort dropdown value
+            // Set sort dropdown value. The timeline offers the date and topic
+            // sorts only and arrives with the one in use selected.
             const sortValue = this.getQueryParam('sort', query) || 'relevance';
-            $(this.container + ' [name="sort"]').val(sortValue);
+            const sortSelect = $(this.container + ' [name="sort"]');
+            if (sortSelect.find('option').filter((i, option) => option.value === sortValue).length) {
+                sortSelect.val(sortValue);
+            }
+            
+            // The first speech of the list, which "play all" starts with. Read
+            // before the timeline takes the cards and puts them in its order.
+            this.firstResultHref = $(this.container + ' .resultWrapper .resultItem .resultLink').first().attr('href') || null;
             
             this.setupPagination();
             this.setupSorting();
+            this.setupViewToggle();
+            this.setupListRows();
+            this.setupTimeline();
             this.setupPlayButton();
             this.autoPlayIfRequested();
             
@@ -145,15 +170,189 @@ class MediaResultsManager {
         const self = this;
         
         $(this.container + ' #play-submit').off('click.mediaResults').on('click.mediaResults', function() {
-            const firstResult = $(self.container + ' .resultList').find('.resultItem').first();
-            
-            if (firstResult.length > 0) {
-                const href = firstResult.find('.resultContent a').eq(0).attr('href');
-                if (href) {
-                    location.href = href + '&playresults=1';
-                }
+            if (self.firstResultHref) {
+                location.href = self.firstResultHref + '&playresults=1';
             }
         });
+    }
+    
+    /**
+     * The view in use: 'grid', 'list' or 'timeline'
+     */
+    getView(query = this.currentQuery) {
+        const view = this.getQueryParam('view', query);
+        return view === 'list' || view === 'timeline' ? view : 'grid';
+    }
+    
+    /**
+     * Setup the Grid / List / Timeline toggle of the summary row
+     */
+    setupViewToggle() {
+        const self = this;
+        
+        $(this.container + ' .viewToggle button').off('click.mediaResults').on('click.mediaResults', function() {
+            self.setView($(this).attr('data-view'));
+        });
+    }
+    
+    /**
+     * Switch the view.
+     *
+     * A timeline is ordered by time: entering it from any other sort switches
+     * to newest first, and leaving it brings that sort back — unless another
+     * one was chosen in the timeline.
+     */
+    setView(view) {
+        const current = this.getView();
+        if (view === current || !['grid', 'list', 'timeline'].includes(view)) {
+            return;
+        }
+        
+        const params = new URLSearchParams(this.currentQuery);
+        const sort = params.get('sort') || 'relevance';
+        params.delete('page');
+        params.delete('view');
+        if (view !== 'grid') {
+            params.set('view', view);
+        }
+        
+        if (view === 'timeline') {
+            this.sortBeforeTimeline = null;
+            if (!/^(date|topic)-/.test(sort)) {
+                this.sortBeforeTimeline = sort;
+                params.set('sort', 'date-desc');
+            }
+        } else if (current === 'timeline' && this.sortBeforeTimeline) {
+            if (sort === 'date-desc') {
+                params.delete('sort');
+                if (this.sortBeforeTimeline !== 'relevance') {
+                    params.set('sort', this.sortBeforeTimeline);
+                }
+            }
+            this.sortBeforeTimeline = null;
+        }
+        
+        this.loadResults(params.toString());
+    }
+    
+    /**
+     * Carry the view in use into a query that was built without it — the
+     * filter form of the search page serializes its fields, and the view is
+     * not one of them.
+     */
+    keepView(query) {
+        const view = this.getView();
+        if (view === 'grid') {
+            return query;
+        }
+        
+        const params = new URLSearchParams(query);
+        params.set('view', view);
+        if (view === 'timeline' && !/^(date|topic)-/.test(params.get('sort') || '')) {
+            params.set('sort', 'date-desc');
+        }
+        return params.toString();
+    }
+    
+    /**
+     * List view: a row opens to the passages that matched. The play icon, and
+     * a click with a modifier key, go to the speech as the row's link does
+     * where there is nothing to open.
+     */
+    setupListRows() {
+        const list = document.querySelector(this.container + ' .resultList.listView');
+        if (!list) {
+            return;
+        }
+        
+        list.querySelectorAll('.resultItem.hits .resultLink').forEach((link) => link.setAttribute('aria-expanded', 'false'));
+        
+        // In the capture phase, ahead of the page transition every local link
+        // carries (updateLinkTransitions in generic.js), which would otherwise
+        // take the click and leave the page.
+        list.addEventListener('click', (evt) => {
+            const link = evt.target.closest('.resultItem.hits .resultLink');
+            if (!link || evt.metaKey || evt.ctrlKey || evt.shiftKey || evt.altKey || evt.target.closest('.icon-play-1')) {
+                return;
+            }
+            evt.preventDefault();
+            evt.stopPropagation();
+            
+            const open = link.closest('.resultItem').classList.toggle('open');
+            link.setAttribute('aria-expanded', String(open));
+        }, true);
+    }
+    
+    /**
+     * Timeline view: hand the cards of the first page to the timeline, which
+     * fetches the pages after it as it is scrolled
+     */
+    setupTimeline() {
+        const root = document.querySelector(this.container + ' .speechTimeline');
+        if (!root || typeof OptvMediaTimeline === 'undefined') {
+            return;
+        }
+        
+        // The cards leave the page while they are out of view, so they get
+        // the page transition of local links here, not with the rest of the
+        // page; those of the later pages get it as they arrive.
+        this.addLinkTransitions(root);
+        
+        const query = this.currentQuery;
+        this.timeline = OptvMediaTimeline.create(root, {
+            order: root.getAttribute('data-order'),
+            pages: parseInt(root.getAttribute('data-pages'), 10) || 1,
+            loadPage: (page) => this.loadTimelinePage(query, page),
+            onRange: this.onTimelineRange
+        });
+    }
+    
+    /**
+     * The cards of one page of the list, for the timeline
+     */
+    loadTimelinePage(query, page) {
+        const params = new URLSearchParams(query);
+        params.set('page', page);
+        
+        const url = config.dir.root + `/content/components/result-${this.view}.php`
+            + `?a=search&queryOnly=1&itemsOnly=1&paginationMode=${this.mode}&baseUrl=${this.baseUrl}&${params.toString()}`;
+        
+        return fetch(url, { method: 'POST', credentials: 'same-origin' })
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error('MediaResults: Failed to load page ' + page);
+                }
+                return response.text();
+            })
+            .then((html) => {
+                const fragment = document.createElement('template');
+                fragment.innerHTML = html;
+                const cards = Array.from(fragment.content.querySelectorAll('.resultItem'));
+                this.addLinkTransitions(cards);
+                return cards;
+            });
+    }
+    
+    /**
+     * Give the links inside `scope` the page transition (generic.js)
+     */
+    addLinkTransitions(scope) {
+        if (typeof updateLinkTransitions === 'function') {
+            updateLinkTransitions(scope);
+        }
+    }
+    
+    /**
+     * End the timeline of the results that are being replaced
+     */
+    destroyTimeline() {
+        if (this.timeline) {
+            this.timeline.destroy();
+            this.timeline = null;
+        }
+        if (this.onTimelineRange) {
+            this.onTimelineRange(null, null);
+        }
     }
     
     /**
@@ -178,8 +377,7 @@ class MediaResultsManager {
 
         this.autoPlayHandled = true;
 
-        const firstResult = $(this.container + ' .resultList').find('.resultItem').first();
-        const href = firstResult.length ? firstResult.find('.resultContent a').eq(0).attr('href') : null;
+        const href = this.firstResultHref;
         if (!href) {
             return;
         }
@@ -313,6 +511,8 @@ class MediaResultsManager {
         $(this.container + ' .resultWrapper > nav a').off('click.mediaResults');
         $(this.container + ' [name="sort"]').off('change.mediaResults');
         $(this.container + ' #play-submit').off('click.mediaResults');
+        $(this.container + ' .viewToggle button').off('click.mediaResults');
+        this.destroyTimeline();
     }
 }
 

@@ -218,8 +218,10 @@ function getTimeDistanceString(options = {}) {
     return result;
 }
 
-function updateLinkTransitions() {
-	$('a[href^="/"], a[href^="./"], a[href^="../"], a[href^="'+ config.dir.root +'"]')
+// Local links leave the page with a transition. Without a scope, every link in the page gets it; a scope (an element, or a list of elements that need not be in the page yet) limits it to the links inside.
+function updateLinkTransitions(scope) {
+	var linkSelector = 'a[href^="/"], a[href^="./"], a[href^="../"], a[href^="'+ config.dir.root +'"]';
+	(scope ? $(scope).find(linkSelector) : $(linkSelector))
 	.not('a[target="_blank"]')
 	.not('.langswitch')
 	// Queue rows navigate through the player's own AJAX path; the full page

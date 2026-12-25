@@ -91,6 +91,8 @@ $homeIntroInitiallyHidden = isset($homeIntroInitiallyHidden) ? $homeIntroInitial
                 <input type="text" id="timeRange" readonly style="border:0; background: transparent;"/>
                 <div class="position-relative">
                     <div id="timelineVizWrapper" class="resultTimeline"></div>
+                    <?php /* Timeline view: the days the timeline shows, as a window on the bars (placed by search.js) */ ?>
+                    <div id="timelineWindow" class="timelineWindow" hidden></div>
                     <div id="sliderRange" class="sliderRange"></div>
                 </div>
                 <input type="hidden" id="dateFrom" name="dateFrom"/>

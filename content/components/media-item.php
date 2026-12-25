@@ -24,6 +24,9 @@
  *                                <em>-highlight a ?person= match).
  *      showTitle         bool    Render the agenda item title (default true;
  *                                the grid drops it when already grouping by it).
+ *      showHitCount      bool    Show the hit count beside the date even when
+ *                                the passages are quoted (the list view, whose
+ *                                closed rows hide them).
  *      snippets          array   Raw `_finds` — matched passages to quote.
  *      snippetHrefBase   string  Base URL for snippet links; `&t=<start>` is
  *                                appended (defaults to `href`).
@@ -45,7 +48,7 @@ $itemFaction = $itemAttributes["factionID"] ?? '';
 // The hit count stands in for the passages on cards that carry the segments but
 // not the text to quote them with — a stored playlist has no search behind it.
 $itemHitCount = (int)($itemAttributes["findCount"] ?? 0);
-$showHitCount = $itemHitCount > 0 && $itemSnippets === null;
+$showHitCount = $itemHitCount > 0 && ($itemSnippets === null || !empty($itemOptions["showHitCount"]));
 
 $itemClasses = 'resultItem ' . ($itemOptions["classes"] ?? 'col');
 if ($itemSegments) {

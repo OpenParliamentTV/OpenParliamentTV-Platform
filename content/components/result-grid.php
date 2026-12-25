@@ -30,6 +30,20 @@ if ($shouldShowHome && !$hasValidSearchCriteria) {
     echo "Invalid request";
 } else {
 
+	// How the speeches are laid out: the card grid, a list with one row per
+	// speech, or a timeline, the cards as stacks along a time axis
+	// (content/client/js/media-timeline.js). The view travels in the query like
+	// the sort does; the toggle in the summary row below switches it.
+	$resultView = in_array($_REQUEST["view"] ?? '', ['list', 'timeline'], true) ? $_REQUEST["view"] : 'grid';
+
+	// A timeline is ordered by time: any other sort becomes newest first.
+	if ($resultView === 'timeline' && !preg_match('/^(date|topic)-(asc|desc)$/', (string)($_REQUEST["sort"] ?? ''))) {
+		$_REQUEST["sort"] = 'date-desc';
+	}
+
+	// The timeline fetches its further pages as bare cards.
+	$itemsOnly = !empty($_REQUEST["itemsOnly"]);
+
 	$parameter = $_REQUEST;
 	$parameter["action"] = "search";
 	$parameter["itemType"] = "media";
@@ -40,6 +54,10 @@ if ($shouldShowHome && !$hasValidSearchCriteria) {
 	// so users can tell an outage (often heavy load) apart from a real 0-hit
 	// query. mediaSearch() returns requestStatus=error in this case.
 	if (($result["meta"]["requestStatus"] ?? null) === "error") {
+		if ($itemsOnly) {
+			http_response_code(503);
+			return;
+		}
 		?>
 		<div class="filterSummary row">
 			<div class="col alert alert-warning"><?= L::messageServiceSearchUnavailable(); ?></div>
@@ -79,6 +97,7 @@ if ($shouldShowHome && !$hasValidSearchCriteria) {
 //print_r($result);
 
 if ($totalResults != 0) {
+	if (!$itemsOnly) {
 	// Build the RSS feed href for the current search/filter state (server-side,
 	// so it always matches the active query without extra JS).
 	$rssParams = filterAllowedSearchParams($_REQUEST, 'media');
@@ -129,22 +148,52 @@ if ($totalResults != 0) {
 	$iiifHref  = $config["dir"]["api"] . '/iiif/search' . $iiifQuery;
 ?>
 	<div class="filterSummary row">
-		<div class="col-12 col-sm-6 mb-3 mb-sm-0 px-0 px-sm-2"><label class="col-form-label px-0 me-0 me-sm-1 col-12 col-sm-auto text-center text-sm-left"><?= $findsString ?></label>
+		<?php /* What was found takes the room it needs and the controls the rest of the row; on narrower screens the controls have a row of their own */ ?>
+		<div class="col-12 col-lg-auto mb-3 mb-lg-0 px-0 px-sm-2"><label class="col-form-label px-0 me-0 me-sm-1 col-12 col-sm-auto text-center text-sm-left"><?= $findsString ?></label>
 			<button type="button" id="play-submit" class="btn btn-sm btn-outline-primary rounded-pill col-12 col-sm-auto"><?= L::autoplayAll(); ?><span class="icon-play-1"></span></button>
 		</div>
-		<div class="col-12 col-sm-6 pr-0 pr-sm-2" style="text-align: right;">
+		<?php /* The controls of the list: its views, its order and what can be done with it. They stand in one row, each a unit that keeps together, and go on in the next row where the row is too narrow (.resultControls) */ ?>
+		<div class="resultControls col-12 col-lg pr-0 pr-sm-2">
+			<div class="viewToggle" role="group" aria-label="<?= hAttr(L::view()) ?>">
+<?php
+			foreach ([
+				'grid'     => ['icon-th-large', L::viewGrid()],
+				'list'     => ['icon-th-list', L::viewList()],
+				'timeline' => ['icon-coverflow', L::viewTimeline()],
+			] as $viewName => [$viewIcon, $viewLabel]) {
+				$viewActive = $viewName === $resultView;
+?>
+				<button type="button"<?= $viewActive ? ' class="active"' : '' ?> data-view="<?= hAttr($viewName) ?>" title="<?= hAttr($viewLabel) ?>" aria-pressed="<?= $viewActive ? 'true' : 'false' ?>"><span class="<?= hAttr($viewIcon) ?>" aria-hidden="true"></span><span class="viewToggleLabel"><?= h($viewLabel) ?></span></button>
+<?php
+			}
+?>
+			</div>
+			<div class="sortControl">
 			<label class="col-form-label" for="sort"><?= L::sortBy(); ?></label>
-			<select style="width: auto;" class="form-select form-select-sm ms-1 d-inline-block align-middle" id="sort" name="sort">
-				<option value="relevance" selected><?= L::relevance(); ?></option>
-				<option value="topic-asc"><?= L::topic(); ?> (<?= L::sortByAsc(); ?>)</option>
-				<option value="topic-desc"><?= L::topic(); ?> (<?= L::sortByDesc(); ?>)</option>
-				<option value="date-asc"><?= L::date(); ?> (<?= L::sortByAsc(); ?>)</option>
-				<option value="date-desc"><?= L::date(); ?> (<?= L::sortByDesc(); ?>)</option>
-				<option value="duration-asc"><?= L::duration(); ?> (<?= L::sortByDurationAsc(); ?>)</option>
-				<option value="duration-desc"><?= L::duration(); ?> (<?= L::sortByDurationDesc(); ?>)</option>
+			<select style="width: auto;" class="form-select form-select-sm" id="sort" name="sort">
+<?php
+				// The timeline is ordered by time, so it offers the date and topic sorts only.
+				$sortOptions = [
+					'relevance'     => L::relevance(),
+					'topic-asc'     => L::topic().' ('.L::sortByAsc().')',
+					'topic-desc'    => L::topic().' ('.L::sortByDesc().')',
+					'date-asc'      => L::date().' ('.L::sortByAsc().')',
+					'date-desc'     => L::date().' ('.L::sortByDesc().')',
+					'duration-asc'  => L::duration().' ('.L::sortByDurationAsc().')',
+					'duration-desc' => L::duration().' ('.L::sortByDurationDesc().')',
+				];
+				if ($resultView === 'timeline') {
+					unset($sortOptions['relevance'], $sortOptions['duration-asc'], $sortOptions['duration-desc']);
+				}
+				$currentSort = isset($sortOptions[$_REQUEST["sort"] ?? '']) ? $_REQUEST["sort"] : 'relevance';
+				foreach ($sortOptions as $sortValue => $sortLabel) {
+					echo '<option value="'.hAttr($sortValue).'"'.($sortValue === $currentSort ? ' selected' : '').'>'.$sortLabel.'</option>';
+				}
+?>
 			</select>
-			<div class="d-block d-md-inline w-100 w-md-auto">
-				<a href="<?= hAttr($rssHref) ?>" id="searchRssFeedLink" class="btn btn-sm btn-outline-primary rss-feed-link ms-2 mt-2 mt-md-0 align-middle" title="<?= hAttr(L::feedRssLinkTitle()) ?>" target="_blank">RSS<span class="icon-rss ms-1" aria-hidden="true"></span></a>
+			</div>
+			<div class="resultActionButtons">
+				<a href="<?= hAttr($rssHref) ?>" id="searchRssFeedLink" class="btn btn-sm btn-outline-primary rss-feed-link" title="<?= hAttr(L::feedRssLinkTitle()) ?>" target="_blank">RSS<span class="icon-rss ms-1" aria-hidden="true"></span></a>
 				<!-- <a href="<?= hAttr($iiifHref) ?>" id="searchIiifCollectionLink" class="btn btn-sm btn-outline-primary ms-2 mt-2 mt-md-0 align-middle" title="<?= hAttr(L::iiifCollectionLinkTitle()) ?>" target="_blank">IIIF<span class="icon-data-structured ms-1" aria-hidden="true"></span></a> -->
 <?php
 			// Snapshot entity labels (+ faction/colour) for a criteria set, so lists
@@ -209,7 +258,7 @@ if ($totalResults != 0) {
 				}
 				if ($hasAlertCriteria):
 ?>
-				<button type="button" id="saveAsAlertButton" class="btn btn-sm btn-outline-primary ms-2 mt-2 mt-md-0 align-middle" data-criteria="<?= hAttr(json_encode($alertCriteria, JSON_HEX_QUOT | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE)) ?>" title="<?= hAttr(L::alertSaveAsAlert()) ?>"><span class="saveAsAlertLabel"><?= L::alertSaveAsAlert() ?></span><span class="icon-bell-fill ms-1" aria-hidden="true"></span></button>
+				<button type="button" id="saveAsAlertButton" class="btn btn-sm btn-outline-primary" data-criteria="<?= hAttr(json_encode($alertCriteria, JSON_HEX_QUOT | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE)) ?>" title="<?= hAttr(L::alertSaveAsAlert()) ?>"><span class="saveAsAlertLabel"><?= L::alertSaveAsAlert() ?></span><span class="icon-bell-fill ms-1" aria-hidden="true"></span></button>
 <?php
 				endif;
 			}
@@ -226,7 +275,7 @@ if ($totalResults != 0) {
 					$playlistCriteria["_labels"] = $playlistLabels;
 				}
 ?>
-				<div class="dropdown d-inline-block ms-2 mt-2 mt-md-0 align-middle">
+				<div class="dropdown">
 					<button type="button" id="saveAsPlaylistButton" class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-criteria="<?= hAttr(json_encode($playlistCriteria, JSON_HEX_QUOT | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE)) ?>" title="<?= hAttr(L::playlistSaveResults()) ?>"><span class="saveAsPlaylistLabel"><?= L::playlistSaveResults() ?></span><span class="icon-list-numbered ms-1" aria-hidden="true"></span></button>
 					<ul class="dropdown-menu dropdown-menu-end">
 						<li><button type="button" class="dropdown-item savePlaylistSnapshot"><?= L::playlistSaveResults() ?></button></li>
@@ -239,7 +288,38 @@ if ($totalResults != 0) {
 			</div>
 		</div>
 	</div>
+<?php
+	if ($resultView === 'list') {
+?>
+	<div class="resultList listView">
+		<div class="resultListHead" aria-hidden="true">
+			<span></span>
+			<span><?= L::date(); ?></span>
+			<span><?= L::contextmainSpeaker(); ?></span>
+			<span><?= L::agendaItem(); ?></span>
+			<span><?= L::duration(); ?></span>
+			<span class="icon-search"></span>
+		</div>
+<?php
+	} elseif ($resultView === 'timeline') {
+		// The cards of the first page; media-timeline.js takes them from here,
+		// places them along the axis and fetches the pages after it. data-order
+		// says which end of the timeline the result list starts at.
+		$timelinePageSize = $config["display"]["speechesPerPage"];
+		if (isset($_REQUEST["limit"]) && is_numeric($_REQUEST["limit"]) && intval($_REQUEST["limit"]) > 0) {
+			$timelinePageSize = intval($_REQUEST["limit"]);
+		}
+		$timelinePages = min((int)ceil($totalResults / $timelinePageSize), max(1, (int)floor(OPTV_SEARCH_MAX_RESULT_WINDOW / $timelinePageSize)));
+?>
+	<div class="speechTimeline" data-pages="<?= hAttr($timelinePages) ?>" data-order="<?= substr($_REQUEST["sort"], -4) === 'desc' ? 'desc' : 'asc' ?>" data-label="<?= hAttr(L::viewTimeline()) ?>">
+<?php
+	} else {
+?>
 	<div class="resultList row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5">
+<?php
+	}
+	} // !$itemsOnly
+?>
 		<?php
 		$paramStr = "";
 		$allowedParams = filterAllowedSearchParams($_REQUEST, 'media');
@@ -266,7 +346,10 @@ if ($totalResults != 0) {
 
 			$formattedDate = optvFormatDate($mediaItem["attributes"]["dateStart"], "d.m.Y");
 
-			if ($sortFactor == 'topic' && $mediaItem["attributes"]["title"] != $currentAgendaItem) {
+			if ($resultView !== 'grid') {
+				// The list has a column for the agenda item and the timeline
+				// names it on its axis, so neither gets the dividers.
+			} elseif ($sortFactor == 'topic' && $mediaItem["attributes"]["title"] != $currentAgendaItem) {
 				echo '<div class="sortDivider"><b>'.h($formattedDate).' - '.h($mediaItem["attributes"]["title"]).'</b><span class="icon-down" style="font-size: 0.9em;"></span></div>';
 				$currentAgendaItem = $mediaItem["attributes"]["title"];
 			} elseif ($sortFactor == 'date' && $formattedDate != $currentDate) {
@@ -286,6 +369,10 @@ if ($totalResults != 0) {
 			}
 
 			include 'result-grid-item.php';
+		}
+
+		if ($itemsOnly) {
+			return;
 		}
 		?>
 	</div>
@@ -314,8 +401,11 @@ if ($totalResults != 0) {
 
     </script>
 	<?php 
-	include_once('result-pagination.php');
-} else {
+	// The timeline has no pages: it grows as it is scrolled.
+	if ($resultView !== 'timeline') {
+		include_once('result-pagination.php');
+	}
+} elseif (!$itemsOnly) {
 	?>
 	<div class="filterSummary row">
 		<div class="col alert alert-info"><?= L::noRelevant(); ?> <?= L::speechesFound(); ?></div>

@@ -2009,6 +2009,21 @@ body.darkmode .searchSuggestionContainer .suggestionItem em {
     background: var(--border-color);
 }
 
+/* Timeline view of the results: the days the timeline shows, as a window on the bars (placed by search.js). The handles of the slider lie above it */
+.timelineWindow {
+    position: absolute;
+    top: -4px;
+    z-index: 0;
+    box-sizing: content-box;
+    min-width: 6px;
+    height: 28px;
+    margin-left: -4px;
+    border: 1px solid var(--primary-fg-color);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--primary-fg-color) 8%, transparent);
+    pointer-events: none;
+}
+
 .sliderRange {
     position: absolute;
     top: 21px;
@@ -2071,6 +2086,94 @@ body.darkmode .searchSuggestionContainer .suggestionItem em {
 
 .filterSummary {
     margin: 5px 0 10px 0;
+}
+
+/* The controls of a result list, at the end of its summary row: the view toggle, the order and the buttons. Each is a unit that keeps together; the units stand in one row, with the same room between them in the row and between the rows they take where one is too narrow */
+.resultControls,
+.resultControls .resultActionButtons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+}
+
+.resultControls .sortControl {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.resultControls .sortControl .col-form-label {
+    padding: 0;
+}
+
+/* Phones: the select of the order stands beside the view toggle without its label, which is still there for screen readers */
+@media (max-width: 575px) {
+    .resultControls .sortControl .col-form-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+/* The views of a result list (grid, list, timeline). The toggle has the height, the border and the ground of the select beside it; the view in use has an outline in the text colour, which lies on the border of the toggle, and pointing at a button gives it the ground of a row that is pointed at. The buttons are named on wide screens and are icons with a title elsewhere */
+.viewToggle {
+    display: flex;
+    flex: none;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+}
+
+.viewToggle button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 29px;
+    padding: 0 9px;
+    border: 0;
+    background: var(--primary-bg-color);
+    color: var(--primary-fg-color);
+    font: inherit;
+    font-size: .875rem;
+    line-height: 1.5;
+    transition: background-color .2s;
+}
+
+.viewToggle button:not(:last-child) {
+    border-right: 1px solid var(--border-color);
+}
+
+/* The corners of the toggle, inside its border */
+.viewToggle button:first-child {
+    border-radius: 3px 0 0 3px;
+}
+
+.viewToggle button:last-child {
+    border-radius: 0 3px 3px 0;
+}
+
+.viewToggle button.active {
+    position: relative;
+    box-shadow: 0 0 0 1px var(--primary-fg-color);
+}
+
+.viewToggle button:hover {
+    background: var(--secondary-bg-color);
+}
+
+.viewToggle .viewToggleLabel {
+    display: none;
+}
+
+@media (min-width: 1200px) {
+    .viewToggle .viewToggleLabel {
+        display: inline;
+    }
 }
 
 #introHint {
@@ -2365,6 +2468,11 @@ table td.thumbnailColumn-organisation .rounded-circle img {
    (content/client/js/media-item.js). Everything below is generic — a surface
    opts into an element by emitting it, never by restyling the card.
 
+   A result list shows its cards in one of three views: the grid, a list with
+   one row per speech (.resultList.listView, further down) and a timeline
+   (.speechTimeline, after it). The list and the timeline lay the same card out
+   differently; neither has markup of its own for a speech.
+
    Faction colour arrives through .partyIndicator[data-faction], whose rules are
    generated per faction in content/head.php: the card's border *is* the faction
    indicator.
@@ -2565,6 +2673,402 @@ body.darkmode .resultItem .resultSnippets .resultSnippet:hover {
     height: 100%;
     opacity: .5;
     background: var(--highlight-color);
+}
+
+/* ---- List view -------------------------------------------------------------
+   The card as a row: play icon, date, speaker, agenda item, duration, number of
+   hits. The link of the card is the grid of the row, and .resultListHead above
+   the rows has the same tracks, so the columns line up. The date is the text of
+   .resultDate, which holds the hit count too: its box is dropped
+   (display: contents), the count gets its column and the text takes the cell
+   that is left, the second.
+
+   A row with hits opens (.open, media-results.js) to the passages that matched
+   and to the places of the hits in the speech; the arrow at its end says so.
+   What can be done with a speech (.resultActions) stands at the end of the row.
+   --------------------------------------------------------------------------- */
+
+.resultList.listView {
+    margin: 0 0 10px 0;
+    border-top: 1px solid var(--border-color);
+}
+
+.resultList.listView .resultLink,
+.resultListHead {
+    display: grid;
+    grid-template-columns: 1.3rem 5.5rem minmax(9rem, 1.2fr) minmax(0, 2fr) 4rem 2.6rem .8rem;
+    column-gap: 12px;
+    align-items: baseline;
+    padding: 6px 10px;
+}
+
+.resultListHead {
+    padding-left: 14px;
+    font-weight: 400;
+    font-size: .85em;
+    border-bottom: 1px solid var(--border-color);
+}
+
+/* The head leaves the room the buttons of the rows take */
+.resultList.listView:has(.resultActions) .resultListHead {
+    padding-right: 48px;
+}
+
+.resultList.listView .resultItem {
+    padding: 0;
+    hyphens: manual;
+    border-bottom: 1px solid var(--border-color);
+}
+
+/* Of the card's border, which is the faction indicator, a row keeps the left edge */
+.resultList.listView .resultItem .resultContent {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    height: auto;
+    padding: 0;
+    border-width: 0 0 0 4px;
+    border-radius: 0;
+}
+
+.resultList.listView .resultItem .resultContent:hover,
+.resultList.listView .resultItem.open .resultContent {
+    background: var(--secondary-bg-color);
+}
+
+.resultList.listView .resultLink {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.resultList.listView .resultLink > * {
+    grid-row: 1;
+    min-width: 0;
+}
+
+.resultList.listView .resultContent .icon-play-1 {
+    position: static;
+    display: block;
+    grid-column: 1;
+    align-self: center;
+    font-size: 1.1em;
+    opacity: .6;
+}
+
+.resultList.listView .resultContent .icon-play-1:hover {
+    opacity: 1;
+}
+
+.resultList.listView .resultDate {
+    display: contents;
+}
+
+.resultList.listView .resultMeta {
+    grid-column: 3;
+}
+
+.resultList.listView .resultTitle {
+    grid-column: 4;
+    height: auto;
+    margin: 0;
+}
+
+.resultList.listView .resultMeta,
+.resultList.listView .resultTitle {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.resultList.listView .resultDuration {
+    position: static;
+    grid-column: 5;
+    font-variant-numeric: tabular-nums;
+}
+
+.resultList.listView .resultHitCount {
+    float: none;
+    grid-column: 6;
+    white-space: nowrap;
+}
+
+.resultList.listView .resultContent hr {
+    display: none;
+}
+
+/* The arrow of a row that opens */
+.resultList.listView .resultItem.hits .resultLink::after {
+    content: '';
+    grid-column: 7;
+    align-self: center;
+    width: 7px;
+    height: 7px;
+    border: solid var(--primary-fg-color);
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+    opacity: .6;
+}
+
+.resultList.listView .resultItem.open .resultLink::after {
+    transform: translateY(2px) rotate(-135deg);
+}
+
+.resultList.listView .resultItem .resultActions {
+    flex: none;
+    margin: 0;
+    padding: 0 10px 0 0;
+    border: 0;
+}
+
+/* What an open row shows, below the columns of the speaker and the agenda item */
+.resultList.listView .resultItem .resultSnippets,
+.resultList.listView .resultItem .hitTimeline {
+    display: none;
+    order: 1;
+    flex: 0 0 auto;
+    width: auto;
+    margin: 0 10px 10px calc(10px + 1.3rem + 5.5rem + 24px);
+}
+
+.resultList.listView .resultItem .resultSnippets {
+    max-height: none;
+    width: calc(100% - 20px - 1.3rem - 5.5rem - 24px);
+    font-size: .9em;
+}
+
+.resultList.listView .resultItem .resultSnippets .resultSnippet {
+    display: block;
+    padding: 2px 0;
+}
+
+/* The track lies on the ground of an open row, which is the one it has in a card */
+.resultList.listView .resultItem .hitTimeline {
+    position: static;
+    width: calc(100% - 20px - 1.3rem - 5.5rem - 24px);
+    background: var(--border-color);
+}
+
+.resultList.listView .resultItem.open .resultSnippets {
+    display: block;
+}
+
+.resultList.listView .resultItem.open .hitTimeline {
+    display: block;
+    position: relative;
+}
+
+/* Phones: a row has the date, the duration and the hits in its first line, the speaker and the agenda item below it, and no head */
+@media (max-width: 767px) {
+    .resultListHead {
+        display: none;
+    }
+
+    .resultList.listView .resultLink {
+        grid-template-columns: 1.3rem minmax(0, 1fr) auto auto .8rem;
+        row-gap: 2px;
+    }
+
+    .resultList.listView .resultMeta,
+    .resultList.listView .resultTitle {
+        grid-column: 2 / -1;
+        white-space: normal;
+    }
+
+    .resultList.listView .resultMeta {
+        grid-row: 2;
+    }
+
+    .resultList.listView .resultTitle {
+        grid-row: 3;
+    }
+
+    .resultList.listView .resultDuration {
+        grid-column: 3;
+    }
+
+    .resultList.listView .resultHitCount {
+        grid-column: 4;
+    }
+
+    .resultList.listView .resultItem.hits .resultLink::after {
+        grid-column: 5;
+    }
+
+    .resultList.listView .resultItem .resultSnippets,
+    .resultList.listView .resultItem .hitTimeline {
+        width: calc(100% - 20px - 1.3rem - 12px);
+        margin-left: calc(10px + 1.3rem + 12px);
+    }
+}
+
+/* ---- Timeline view ---------------------------------------------------------
+   The cards as stacks along a time axis, on a band that is scrolled sideways
+   (content/client/js/media-timeline.js, which sets the custom properties). The
+   name of a group — a sitting day, or an agenda item when sorting by topic —
+   stands on the axis above its first column.
+
+   .resultTimeline is the histogram of the time period filter, hence the name.
+   --------------------------------------------------------------------------- */
+
+.speechTimeline {
+    --speech-timeline-axis: 28px; /* the name of a group above the rule (AXIS in media-timeline.js) */
+    --speech-timeline-card: 320px; /* the width of a column */
+    --speech-timeline-h: clamp(400px, calc(100vh - 50px - 32px), 900px); /* the most the band takes; it is as high as its highest stack */
+    position: relative;
+    min-height: 200px;
+}
+
+/* The cards as they arrive, before the script has taken them */
+.speechTimeline > .resultItem {
+    display: none;
+}
+
+/* The band runs across the whole window (its left edge, its width and where the column of the page lies in it are set by the script): at full strength in that column, fading towards its edges, and faint outside it */
+.speechTimelineStage {
+    --speech-timeline-out: rgba(0, 0, 0, 0.3);
+    position: relative;
+    z-index: 1;
+    height: var(--speech-timeline-h);
+    -webkit-mask-image: linear-gradient(to right, var(--speech-timeline-out) 0, var(--speech-timeline-out) var(--speech-timeline-left), #000 calc(var(--speech-timeline-left) + var(--speech-timeline-fade)), #000 calc(var(--speech-timeline-right) - var(--speech-timeline-fade)), var(--speech-timeline-out) var(--speech-timeline-right), var(--speech-timeline-out) 100%);
+    mask-image: linear-gradient(to right, var(--speech-timeline-out) 0, var(--speech-timeline-out) var(--speech-timeline-left), #000 calc(var(--speech-timeline-left) + var(--speech-timeline-fade)), #000 calc(var(--speech-timeline-right) - var(--speech-timeline-fade)), var(--speech-timeline-out) var(--speech-timeline-right), var(--speech-timeline-out) 100%);
+}
+
+/* The band scrolls sideways without a scroll bar and comes to rest on a column (.speechTimelineSnaps), except while it is dragged with the mouse (class dragging). A swipe at its end does not go back a page */
+.speechTimelineScroll {
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    cursor: grab;
+}
+
+.speechTimelineScroll::-webkit-scrollbar {
+    display: none;
+}
+
+.speechTimeline.dragging .speechTimelineScroll {
+    scroll-snap-type: none;
+    cursor: grabbing;
+    user-select: none;
+}
+
+/* The keyboard focus shows on the axis */
+.speechTimelineScroll:focus-visible {
+    outline: none;
+}
+
+.speechTimelineScroll:focus-visible .speechTimelineAxis {
+    border-color: var(--primary-fg-color);
+}
+
+.speechTimelineWorld {
+    position: relative;
+    height: 100%;
+}
+
+/* What shows of the band: it stays in place while the band scrolls, and the script places every column in it */
+.speechTimelineView {
+    position: sticky;
+    left: 0;
+    height: 100%;
+    overflow: hidden;
+}
+
+/* One point per column, at which the band comes to rest */
+.speechTimelineSnaps i {
+    position: absolute;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    scroll-snap-align: start;
+}
+
+.speechTimelineAxis {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--speech-timeline-axis);
+    border-bottom: 1px solid var(--border-color);
+    pointer-events: none;
+}
+
+/* The name of a group, and the tick on the rule where the group starts */
+.speechTimelineLabel {
+    position: absolute;
+    left: 0;
+    bottom: 6px;
+    font-weight: 400;
+    line-height: 1.3;
+    white-space: nowrap;
+    will-change: transform;
+}
+
+.speechTimelineLabel.hidden span {
+    visibility: hidden;
+}
+
+.speechTimelineTick {
+    position: absolute;
+    left: 0;
+    bottom: -11px;
+    width: 1px;
+    height: 9px;
+    background: var(--primary-fg-color);
+}
+
+/* A column of cards hangs from the axis and, away from the middle, shrinks towards it */
+.speechTimelineCol {
+    position: absolute;
+    top: calc(var(--speech-timeline-axis) + 12px);
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: var(--speech-timeline-card);
+    transform-origin: 50% 0;
+    will-change: transform;
+}
+
+/* A card has the width of its column and the height of what it holds. It comes to the middle with a click and the band is dragged by it, so its text is not selected */
+.speechTimelineCol .resultItem,
+.speechTimelineMeasure .resultItem {
+    padding: 0;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.speechTimelineCol .resultItem .resultContent,
+.speechTimelineMeasure .resultItem .resultContent {
+    height: auto;
+}
+
+/* The cards are measured as they are drawn, out of sight */
+.speechTimelineMeasure {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--speech-timeline-card);
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* The loading sign of the page that is on its way, placed by the script at the end of the timeline it will be added to */
+.speechTimelineLoading {
+    position: absolute;
+    top: calc(var(--speech-timeline-axis) + 12px);
+    left: 0;
+    width: 60px;
+    height: 60px;
+}
+
+@media (max-width: 767px) {
+    /* The band takes the height of the screen that is always there, whether the browser shows its bars or not */
+    .speechTimeline {
+        --speech-timeline-h: clamp(360px, calc(100svh - 50px - 16px), 900px);
+    }
 }
 
 .pagination {

@@ -89,7 +89,7 @@
 		date.textContent = formatDate(attributes.dateStart);
 		// The hit count stands in for the passages on cards that carry the
 		// segments but not the text to quote them with.
-		if (hitCount > 0 && !snippets) {
+		if (hitCount > 0 && (!snippets || options.showHitCount)) {
 			var hits = el("span", "resultHitCount");
 			hits.title = t("playlistSegment", "Selected segment");
 			hits.appendChild(el("span", "icon-search"));
@@ -233,7 +233,7 @@
 		 * @param {object} node    A mediaQueueNode; without `attributes` it
 		 *                         renders as a placeholder to be filled later.
 		 * @param {object} options href, position, speakerHtml, showTitle,
-		 *                         snippets, snippetHrefBase, actionsHtml,
+		 *                         showHitCount, snippets, snippetHrefBase, actionsHtml,
 		 *                         classes, dataAttrs, onLinkClick.
 		 * @return {HTMLElement} The <article class="resultItem">
 		 */
