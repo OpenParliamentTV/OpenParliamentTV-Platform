@@ -539,7 +539,14 @@ function updatePlayer() {
 			}
 			?>
 			*/
-			OPTV_Player.play();
+			// Start playing, unless the browser says beforehand that it would
+			// refuse: Firefox for Android draws a play button of its own into a
+			// video whose play() it has refused, and that one shows below the
+			// player's start button. Browsers without this API are asked as before.
+			var video = document.querySelector('#OPTV_Player video.video');
+			if (!video || !navigator.getAutoplayPolicy || navigator.getAutoplayPolicy(video) === 'allowed') {
+				OPTV_Player.play();
+			}
 		}, 600);
 	});
 
