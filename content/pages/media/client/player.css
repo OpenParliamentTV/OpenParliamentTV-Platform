@@ -585,6 +585,9 @@ body.darkmode .layoutArea .contentViewContainer .contentViewContents .customhtml
 
 .layoutArea .contentViewContainer .contentViewContents .customhtmlContainer .tab-content .tab-pane {
 	height: calc(100% - 4px);
+	/* the pane follows its area: the platform's tab panes are at least 200px
+	   high, more than the area has on a short screen */
+	min-height: 0;
 	overflow: auto;
 }
 
