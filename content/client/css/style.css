@@ -1373,15 +1373,7 @@ body.ready > main {
     z-index: 10000;
 }
 
-/* The loading sign: the brand's fill-the-chamber animation, the mark whose
-   seats light up from left to right. The SVG animates itself and stands still
-   for people who asked for reduced motion. It is scoped to the platform's own
-   two containers because FrameTrail styles elements of the same class on the
-   media page: the resets below take away what its stylesheet adds to these
-   (a rotation, a ring mask, two pseudo-elements), and its own spinners, the
-   video's buffering ring among them, keep its look. */
-.mainLoadingIndicator .workingSpinner,
-.loadingIndicator .workingSpinner {
+.workingSpinner {
     position: absolute;
     top: 50%;
     left: 50%;
@@ -1389,24 +1381,68 @@ body.ready > main {
     height: 60px;
     margin-top: -30px;
     margin-left: -30px;
-    border-radius: 0;
-    background: url("../images/loader-fill-the-chamber.svg") center / contain no-repeat;
-    animation: none;
-    transform: none;
-    mask-image: none;
-    -webkit-mask-image: none;
+    border-radius: 50%;
+    transform-origin: center;
+    background: var(--primary-fg-color);
+    background: -moz-linear-gradient(left, var(--primary-fg-color) 10%, transparent 42%);
+    background: -webkit-linear-gradient(left, var(--primary-fg-color) 10%, transparent 42%);
+    background: -o-linear-gradient(left, var(--primary-fg-color) 10%, transparent 42%);
+    background: -ms-linear-gradient(left, var(--primary-fg-color) 10%, transparent 42%);
+    background: linear-gradient(to right, var(--primary-fg-color) 10%, transparent 42%);
+    -webkit-animation: turn 1.4s infinite linear;
+    animation: turn 1s infinite linear;
+    -webkit-transform: translateZ(0);
+    -ms-transform: translateZ(0);
+    transform: translateZ(0);
+    mask-image: radial-gradient(transparent 65%, #000 66%);
+    -webkit-mask-image: radial-gradient(transparent 65%, #000 66%);
 }
 
-body.darkmode .mainLoadingIndicator .workingSpinner,
-body.darkmode .loadingIndicator .workingSpinner {
-    background-image: url("../images/loader-fill-the-chamber-white.svg");
+.workingSpinner:before {
+    width: 50%;
+    height: 50%;
+    background: #9f9b92;
+    border-radius: 100% 0 0 0;
+    position: absolute;
+    top: 0;
+    left: 0;
+    content: '';
 }
 
-.mainLoadingIndicator .workingSpinner::before,
-.mainLoadingIndicator .workingSpinner::after,
-.loadingIndicator .workingSpinner::before,
-.loadingIndicator .workingSpinner::after {
-    content: none;
+.workingSpinner:after {
+    background: #dfdbd2;
+    width: 90%;
+    height: 90%;
+    border-radius: 50%;
+    content: '';
+    margin: auto;
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: 0;
+}
+
+@-webkit-keyframes turn {
+    0% {
+        -webkit-transform: rotate(0deg);
+        transform: rotate(0deg);
+    }
+    100% {
+        -webkit-transform: rotate(360deg);
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes turn {
+    0% {
+        -webkit-transform: rotate(0deg);
+        transform: rotate(0deg);
+    }
+    100% {
+        -webkit-transform: rotate(360deg);
+        transform: rotate(360deg);
+    }
 }
 
 .form-check-label::before {
