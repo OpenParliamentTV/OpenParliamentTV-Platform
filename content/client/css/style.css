@@ -150,8 +150,14 @@ header .navbar .navbar-text.brand img {
     height: auto;
 }
 
-body.darkmode header .navbar .navbar-text.brand img {
-    filter: brightness(2.8);
+/* Two marks are in the header, one per colour scheme */
+header .navbar .navbar-text.brand img.brandMarkDarkmode,
+body.darkmode header .navbar .navbar-text.brand img.brandMark:not(.brandMarkDarkmode) {
+    display: none;
+}
+
+body.darkmode header .navbar .navbar-text.brand img.brandMarkDarkmode {
+    display: inline;
 }
 
 header .navbar .navbar-text:hover, header .navbar .navbar-text:focus {

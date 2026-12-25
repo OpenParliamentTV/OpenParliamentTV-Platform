@@ -23,7 +23,14 @@ if (!isset($page)) {
 					$brandClass = "d-none d-lg-inline";
 				}
 				?>
-					<img src="<?= $config["dir"]["root"].((file_exists(__DIR__."/../custom/content/client/images/optv-mark-compact.png")) ? "/custom/content/client/images/optv-mark-compact.png" : "/content/client/images/optv-mark-compact.png");?>?v=<?= $config["version"] ?>"><span class="<?= $brandClass ?>"><?=$config["customization"]["wordmark"]?></span>
+					<?php
+					// The mark for light and for dark mode, each from custom/ where the instance has its own. Both are in the page because the colour scheme is switched in the browser; CSS shows one.
+					$brandMarks = [];
+					foreach (["optv-mark-compact.png", "optv-mark-compact-white.png"] as $brandMarkFile) {
+						$brandMarks[] = $config["dir"]["root"].(file_exists(__DIR__."/../custom/content/client/images/".$brandMarkFile) ? "/custom" : "")."/content/client/images/".$brandMarkFile."?v=".$config["version"];
+					}
+					?>
+					<img class="brandMark" src="<?= hAttr($brandMarks[0]) ?>" alt=""><img class="brandMark brandMarkDarkmode" src="<?= hAttr($brandMarks[1]) ?>" alt="" loading="lazy"><span class="<?= $brandClass ?>"><?=$config["customization"]["wordmark"]?></span>
 				</a>
 				<?php 
 					if (isset($pageBreadcrumbs)) {
