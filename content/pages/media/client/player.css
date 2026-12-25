@@ -763,17 +763,20 @@ body.darkmode .layoutArea[data-area="areaBottom"][data-size="small"] .collection
    size) at every player width, and the mark's icon is 313 of the disc's 1136
    units, which makes the disc 18 * 1136 / 313, rounded to an even 66px.
 
-   The indicator's ground is nearly opaque so the lighter seats stay readable on
-   a video frame. Both discs carry the same shadow, an edge on bright frames. */
+   The ground is as translucent as FrameTrail's own play / pause circle, 70 %,
+   and white in both colour schemes, the mark being drawn in dark tones. Both
+   discs carry the same shadow, an edge on bright frames. */
 .hypervideoContainer .videoContainer .videoStartOverlay .playButtonBig,
 .hypervideoContainer .videoContainer .playbackIndicator {
 	--play-button-size: 66px;
-	background-color: #fff;
+	background-color: rgba(255, 255, 255, .7);
 	box-shadow: 0 0 0 1px rgba(83, 82, 99, .18), 0 2px 10px rgba(0, 0, 0, .22);
 }
 
-.hypervideoContainer .videoContainer .playbackIndicator {
-	background-color: rgba(255, 255, 255, .92);
+/* FrameTrail's buffering ring waits at the same place: it would show through
+   the start button, so it stays away until that one has gone. */
+.hypervideoContainer .videoContainer .videoStartOverlay:not(.inactive) ~ .workingIndicator {
+	visibility: hidden;
 }
 
 .hypervideoContainer .videoContainer .videoStartOverlay .playButtonBig > [class^="icon-"],
