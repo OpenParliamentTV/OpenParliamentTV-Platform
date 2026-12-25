@@ -654,10 +654,6 @@ body.darkmode .layoutArea .contentViewContainer .contentViewContents .customhtml
 	right: 37px;
 }
 
-.resourceThumb .resourceOverlay .resourceIcon {
-	bottom: 14px !important;
-}
-
 .resourceThumb .resourceOverlay .resourceIcon > [class^="icon-"]::before {
 	color: #73747C !important;
 	text-shadow: none !important;
