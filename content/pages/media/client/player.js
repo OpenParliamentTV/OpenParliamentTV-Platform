@@ -277,7 +277,7 @@ function updatePlayer() {
 					"type": "TextualBody",
 					"frametrail:type": "codesnippet",
 					"format": "text/javascript",
-					"value": "if(autoplayResults){OPTV_Player.pause();OPTV_Player.currentTime="+ playerData.finds[i+1].start +";OPTV_Player.play();}",
+					"value": "if(autoplayResults){OPTV_Player.currentTime="+ playerData.finds[i+1].start +";}",
 					"frametrail:name": "Custom Code Snippet",
 					"frametrail:thumb": null,
 					"frametrail:resourceId": null
@@ -336,7 +336,7 @@ function updatePlayer() {
 			{
 				"type": "TimedContent",
 				"contentSize": "small",
-				"name": localizedLabels.automaticallyDetected + " <a class='betaWarning' data-bs-toggle='modal' data-bs-target='#nerModal' href='#'><span class='icon-attention me-1'></span><u>beta</u></a>",
+				"name": localizedLabels.automaticallyDetected,
 				"description": "",
 				"cssClass": "",
 				"collectionFilter": {
@@ -388,7 +388,8 @@ function updatePlayer() {
 							{
 								"type": "CustomHTML",
 								"contentSize": "large",
-								"name": "<span class=\"icon-doc-text-1\"></span>",
+								"name": "",
+								"icon": "icon-doc-text-1",
 								"description": "",
 								"cssClass": "",
 								"collectionFilter": {
@@ -472,6 +473,10 @@ function updatePlayer() {
 	OPTV_Player.on('ready', function() {
 
 		$('#videoAttribution').appendTo('.frametrail-body .hypervideo').show();
+
+		// FrameTrail shows a content view's name as text, so the link beside the
+		// annotation strip's title is added here.
+		$('#OPTV_Player .layoutArea[data-area="areaBottom"] .contentViewTabName').append(" <a class='betaWarning' data-bs-toggle='modal' data-bs-target='#nerModal' href='#'><span class='icon-attention me-1'></span><u>beta</u></a>");
 
 		$('#content').addClass('ready');
 		processQuery();

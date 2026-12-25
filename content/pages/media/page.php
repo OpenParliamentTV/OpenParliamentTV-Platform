@@ -15,7 +15,7 @@
     if ($isResult && !empty($config["allow"]["playlists"])): ?>
     <section id="queuePanel" class="queuePanel collapsed" hidden></section>
     <?php endif; ?>
-    <script src="https://cdn.jsdelivr.net/npm/@frametrail/frametrail@v1.2.7/frametrail.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@frametrail/frametrail@v1.5.7/frametrail.min.js"></script>
     <script type="text/javascript" src="<?= $config["dir"]["root"] ?>/content/pages/media/client/player.js?v=<?= $config["version"] ?>"></script>
     <script type="text/javascript" src="<?= $config["dir"]["root"] ?>/content/pages/media/client/queue-panel.js?v=<?= $config["version"] ?>"></script>
     <script type="text/javascript" src="<?= $config["dir"]["root"] ?>/content/pages/media/client/quote-selector.js?v=<?= $config["version"] ?>"></script>
