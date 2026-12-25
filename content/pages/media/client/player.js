@@ -388,8 +388,9 @@ function updatePlayer() {
 							{
 								"type": "CustomHTML",
 								"contentSize": "large",
+								// No name and no icon: FrameTrail then gives this
+								// area no tab bar, and keeps no room for one.
 								"name": "",
-								"icon": "icon-doc-text-1",
 								"description": "",
 								"cssClass": "",
 								"collectionFilter": {
