@@ -794,6 +794,23 @@ body.darkmode .layoutArea[data-area="areaBottom"][data-size="small"] .collection
 	content: none;
 }
 
+/* FrameTrail's buffering ring turns by keyframes named "loading". bootstrap-table's
+   stylesheet, loaded on this page as well, has keyframes of that name that fade,
+   and being the later ones they win: the ring would pulse and stand still. So it
+   gets keyframes under a name of its own. */
+.frametrail-body .workingSpinner.ring {
+	animation-name: playerRingTurn;
+}
+
+@keyframes playerRingTurn {
+	from {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(360deg);
+	}
+}
+
 /* A result switch pauses the player it is about to replace: no sign for that. */
 main#content:not(.ready) .playbackIndicator {
 	visibility: hidden;
