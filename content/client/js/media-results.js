@@ -25,9 +25,9 @@ class MediaResultsManager {
         // Called with the first and the last day the timeline shows, and with
         // nulls when there is no timeline
         this.onTimelineRange = options.onTimelineRange || null;
-        // Whether the timeline draws its columns smaller away from the middle
-        // (the search results) or all at one size
-        this.timelineFisheye = !!options.timelineFisheye;
+        // Whether the timeline draws its columns smaller away from the middle.
+        // It does unless a list asks for all of them at one size.
+        this.timelineFisheye = options.timelineFisheye !== false;
         this.timeline = null;
         this.firstResultHref = null;
         // The sort the timeline replaced with a date sort, to bring back on leaving it
