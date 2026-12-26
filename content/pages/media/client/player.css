@@ -246,6 +246,54 @@ body.darkmode .frametrail-body[data-frametrail-theme="openparliamenttv"] {
 	display: block;
 }
 
+/* On a small screen the tabs stand above the video. There each is one row of
+   icon and name, and the three share the width of the player. */
+@media (max-width: 767.98px) {
+	.playerTabs {
+		height: auto;
+	}
+
+	.playerTabs .nav-tabs {
+		height: auto;
+		padding: 0;
+	}
+
+	.playerTabs .nav-tabs .nav-item {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	.playerTabs .nav-tabs .nav-link {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		height: auto;
+		padding: 9px 4px;
+		white-space: nowrap;
+	}
+
+	.playerTabs .nav-tabs .nav-link [class^="icon-"] {
+		order: -1;
+	}
+
+	.playerTabs .nav-tabs .nav-link .tabTitle {
+		padding-left: 6px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+}
+
+/* The narrowest screens have no room for three icons beside the names */
+@media (max-width: 359.98px) {
+	.playerTabs .nav-tabs .nav-link [class^="icon-"] {
+		display: none;
+	}
+
+	.playerTabs .nav-tabs .nav-link .tabTitle {
+		padding-left: 0;
+	}
+}
+
 @media (min-width: 768px) and (max-width:992px) {
 	.playerTabs {
 		width: auto;
