@@ -948,44 +948,73 @@ body:not(.darkmode) .playerContainer .playerProgress {
 /* ---------------------------------------------------------------------------
    Queue panel
 
-   Lives below the player and outside #content, so an AJAX result switch leaves
-   it standing. Only the panel's own chrome is styled here — the rows are the
-   platform's shared `.resultItem` speech card (content/client/css/style.css),
-   which is what makes a queued speech look like the same speech in the search
-   results, faction colour and all.
+   Fixed to an edge of the window and outside #content, so an AJAX result switch
+   leaves it standing: a column at the right on a wide screen, a sheet on a
+   phone, which rises from behind the bar the controls of the header form along
+   the bottom edge there (style.css). Closed, it is out of view. Only the panel's
+   own chrome is styled here — the rows are the platform's shared `.resultItem`
+   speech card (content/client/css/style.css), which is what makes a queued
+   speech look like the same speech in the search results, faction colour and
+   all.
    --------------------------------------------------------------------------- */
 
-.queuePanel {
-    max-width: 1320px;
-    margin: 0 auto 2rem;
-    padding: 0 1rem;
+body {
+    --queue-panel-width: 400px;
 }
 
-.queuePanel.collapsed .resultList {
-    display: none;
+.queuePanel {
+    position: fixed;
+    z-index: 20; /* below the header and its bar, above the player */
+    display: flex;
+    flex-direction: column;
+    background: var(--primary-bg-color);
+    box-shadow: 0px 0px 4px var(--shadow-color);
+    transition: transform .3s ease;
+}
+
+/* Hidden once it has moved away, so that its links take no focus */
+.queuePanel.collapsed {
+    visibility: hidden;
+    transition: transform .3s ease, visibility 0s .3s;
 }
 
 .queuePanelHeader {
+    flex: 0 0 44px;
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: .5rem;
-    padding: .5rem 0;
+    padding: 0 .5rem 0 1rem;
 }
 
 .queuePanelTitle {
     font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .queuePanelCount {
     opacity: .6;
     font-size: 87.5%;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 
-/* The list scrolls inside the panel rather than growing it — and being the
-   scroll container is also what lets queue-panel.js observe rows against it. */
+.queuePanelToggle {
+    margin-left: auto;
+}
+
+/* The list scrolls inside the panel — and being the scroll container is also
+   what lets queue-panel.js observe rows against it. */
 .queuePanel .resultList {
-    max-height: 60vh;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    padding: .5rem 0;
+    align-content: flex-start;
     overflow-y: auto;
+    overscroll-behavior: contain;
     border-top: 1px solid rgba(128, 128, 128, .25);
 }
 
@@ -993,8 +1022,56 @@ body:not(.darkmode) .playerContainer .playerProgress {
     font-variant-numeric: tabular-nums;
 }
 
+@media (min-width: 768px) {
+    .queuePanel {
+        top: 46px;
+        right: 0;
+        bottom: 0;
+        width: var(--queue-panel-width);
+    }
+
+    .queuePanel.collapsed {
+        transform: translateX(100%);
+    }
+}
+
+/* Where there is room for both, the page makes way for the open panel. In a
+   narrower window the panel lies over the right part of the player. */
+@media (min-width: 1400px) {
+    body:has(#queuePanel:not(.collapsed):not([hidden])) main,
+    body:has(#queuePanel:not(.collapsed):not([hidden])) footer {
+        margin-right: var(--queue-panel-width);
+    }
+}
+
+/* The transcript column goes by the width of the window. Beside the open panel
+   it has the width it has in a window as wide as the player is then. */
+@media (min-width: 1400px) and (max-width: 1599.98px) {
+    body:has(#queuePanel:not(.collapsed):not([hidden])) .areaLeftContainer[data-size="large"] {
+        flex: 0 0 500px;
+        min-width: 500px;
+    }
+}
+
+/* The sheet stands on the bar of the controls and takes its height from the
+   visible part of the window (dvh), as the bar takes its place. */
 @media (max-width: 767.98px) {
-    .queuePanel .resultList {
-        max-height: 50vh;
+    .queuePanel {
+        left: 0;
+        right: 0;
+        bottom: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px));
+        height: 70vh;
+        height: 70dvh;
+    }
+
+    .queuePanel.collapsed {
+        transform: translateY(100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .queuePanel,
+    .queuePanel.collapsed {
+        transition: none;
     }
 }

@@ -1,9 +1,14 @@
 /**
  * Queue panel for the media player.
  *
- * Renders the queue player.js assembled (the current search's results today, a
- * stored playlist later) as a grid of speech cards below the player, and keeps
- * the "{n} of {m}" position indicator in the header in sync.
+ * Renders the queue player.js assembled (the current search's results or a
+ * stored playlist) as a list of speech cards in a panel beside the player, and
+ * keeps the "{n} of {m}" position indicator in sync.
+ *
+ * The panel is closed until asked for, opened by the toggle among the controls
+ * of the header and closed there or by its own button. On a wide screen it is a
+ * column at the right edge. On a phone, where those controls are a bar along the
+ * bottom edge, it is a sheet that rises from behind that bar.
  *
  * The cards themselves are the platform's shared `.resultItem`, built through
  * OptvMediaItem (content/client/js/media-item.js), so a queued speech looks
@@ -26,6 +31,9 @@
 
 	var panel = document.getElementById("queuePanel");
 	if (!panel) { return; }
+
+	// The width below which the panel is the sheet (player.css).
+	var phone = window.matchMedia("(max-width: 767.98px)");
 
 	var listEl = null,
 		observer = null,
@@ -55,6 +63,10 @@
 		var header = document.createElement("div");
 		header.className = "queuePanelHeader";
 
+		var icon = document.createElement("span");
+		icon.className = "icon-list-numbered";
+		header.appendChild(icon);
+
 		var title = document.createElement("span");
 		title.className = "queuePanelTitle";
 		if (queuePlaylist && queuePlaylist.title) {
@@ -70,13 +82,20 @@
 
 		var count = document.createElement("span");
 		count.className = "queuePanelCount";
-		count.textContent = String(queueTotal);
 		header.appendChild(count);
+
+		var toggle = document.createElement("button");
+		toggle.type = "button";
+		toggle.className = "queuePanelToggle btn btn-sm";
+		toggle.setAttribute("aria-controls", "queuePanelList");
+		toggle.appendChild(document.createElement("span")).className = "icon-cancel";
+		header.appendChild(toggle);
 
 		panel.appendChild(header);
 
 		listEl = document.createElement("div");
-		listEl.className = "resultList row row-cols-1 row-cols-md-2 row-cols-xl-3";
+		listEl.id = "queuePanelList";
+		listEl.className = "resultList row row-cols-1";
 		panel.appendChild(listEl);
 	}
 
@@ -96,6 +115,8 @@
 				if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) { return; }
 				event.preventDefault();
 				if (typeof updateQuery === "function") { updateQuery(item.id); }
+				// The sheet covers the player, so it makes way for the speech.
+				if (phone.matches) { setCollapsed(true); }
 			}
 		};
 	}
@@ -198,6 +219,9 @@
 
 	function observeRows() {
 		if (observer) { observer.disconnect(); }
+		// A closed panel requests nothing: its rows still lie inside the list,
+		// so they would count as in view.
+		if (panel.classList.contains("collapsed")) { return; }
 		if (!("IntersectionObserver" in window)) {
 			loadChunk(0);
 			return;
@@ -223,19 +247,20 @@
 	// ---- position + active row -------------------------------------------------
 
 	function updatePosition() {
-		var indicator = document.getElementById("queuePosition");
-		if (!indicator) { return; }
+		var indicator = document.getElementById("queuePosition"),
+			count = panel.querySelector(".queuePanelCount"),
+			known = currentQueueIndex !== null && currentQueueIndex !== undefined && queueTotal,
+			position = known ? t("queuePosition", "{current} of {total}")
+				.replace("{current}", currentQueueIndex + 1)
+				.replace("{total}", queueTotal) : "";
 
-		if (currentQueueIndex === null || currentQueueIndex === undefined || !queueTotal) {
-			indicator.textContent = "";
-			indicator.hidden = true;
-			return;
+		// The panel's own header falls back to the length of the queue.
+		if (count) { count.textContent = known ? position : String(queueTotal); }
+
+		if (indicator) {
+			indicator.textContent = position;
+			indicator.hidden = !known;
 		}
-
-		indicator.hidden = false;
-		indicator.textContent = t("queuePosition", "{current} of {total}")
-			.replace("{current}", currentQueueIndex + 1)
-			.replace("{total}", queueTotal);
 	}
 
 	/** Whether the list shows the whole row, give or take a rounded pixel. */
@@ -285,16 +310,35 @@
 		}
 	}
 
-	/** Reflect the panel's open/closed state on the header toggle. */
+	/** Reflect the panel's open/closed state on its two toggles. */
 	function syncToggle() {
-		var toggle = document.getElementById("toggleQueuePanel");
-		if (!toggle) { return; }
+		var collapsed = panel.classList.contains("collapsed"),
+			label = collapsed ? t("queueShow", "Show queue") : t("queueHide", "Hide queue"),
+			toggle = document.getElementById("toggleQueuePanel"),
+			own = panel.querySelector(".queuePanelToggle");
 
-		var collapsed = panel.classList.contains("collapsed");
-		toggle.hidden = panel.hidden;
-		toggle.classList.toggle("active", !collapsed);
-		toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
-		toggle.title = collapsed ? t("queueShow", "Show queue") : t("queueHide", "Hide queue");
+		if (toggle) {
+			toggle.hidden = panel.hidden;
+			toggle.classList.toggle("active", !collapsed);
+			toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+			toggle.title = label;
+		}
+
+		if (own) {
+			own.setAttribute("aria-expanded", collapsed ? "false" : "true");
+			own.setAttribute("aria-label", label);
+			own.title = label;
+		}
+	}
+
+	function setCollapsed(collapsed) {
+		panel.classList.toggle("collapsed", collapsed);
+		syncToggle();
+
+		// Rows are only watched, and their metadata only requested, while the
+		// panel is open.
+		observeRows();
+		if (!collapsed) { updateActiveRow(); }
 	}
 
 	function render() {
@@ -316,12 +360,6 @@
 		// currently playing, however far down the queue that is.
 		ensureRendered(currentQueueIndex || 0);
 
-		// Open by default where there is room for it; on phones the player
-		// already fills the screen, so the queue starts out of the way.
-		if (window.innerWidth >= 768) {
-			panel.classList.remove("collapsed");
-		}
-
 		syncToggle();
 		updateActiveRow();
 		updatePosition();
@@ -339,19 +377,13 @@
 	});
 
 	document.addEventListener("click", function (event) {
-		var toggle = event.target.closest ? event.target.closest("#toggleQueuePanel") : null;
-		if (!toggle || panel.hidden) { return; }
+		if (panel.hidden || !event.target.closest) { return; }
+
+		var toggle = event.target.closest("#toggleQueuePanel, .queuePanelToggle");
+		if (!toggle) { return; }
 		event.preventDefault();
 
-		var collapsed = panel.classList.toggle("collapsed");
-		syncToggle();
-
-		if (!collapsed) {
-			// The list was display:none while collapsed, so nothing intersected
-			// and no metadata was ever requested for it.
-			observeRows();
-			updateActiveRow();
-		}
+		setCollapsed(!panel.classList.contains("collapsed"));
 	});
 
 }());

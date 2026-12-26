@@ -280,16 +280,24 @@ header .navbarCenterOptions .btn {
     white-space: nowrap;
 }
 
-/* On a small screen the center options do not fit between the mark and the menu, so they get a row of their own below: the buttons share its width and the page starts lower by the height of that row */
-@media (max-width: 767.98px) {
-    header .navbar .container-fluid:has(.navbarCenterOptions) {
-        flex-wrap: wrap;
-        row-gap: 8px;
-    }
+/* On a small screen the center options do not fit between the mark and the menu, so they are a bar along the bottom edge of the window: the buttons share its width and the page ends above it. The bottom edge is that of the visible part of the window, wherever the browser has its address bar and whether or not it shows. */
+body {
+    --bottom-bar-height: 47px;
+}
 
+@media (max-width: 767.98px) {
     header .navbarCenterOptions {
-        order: 1;
-        flex: 0 0 100%;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        box-sizing: border-box;
+        height: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px));
+        padding: 0 15px env(safe-area-inset-bottom, 0px);
+        background: var(--primary-bg-color);
+        box-shadow: 0px 0px 4px var(--shadow-color);
+        transition-property: background-color;
+        transition-duration: 600ms;
     }
 
     header .navbarCenterOptions .btn {
@@ -304,12 +312,12 @@ header .navbarCenterOptions .btn {
         margin-left: auto;
     }
 
-    body:has(header .navbarCenterOptions) main {
-        margin-top: 83px;
+    body:has(header .navbarCenterOptions) footer {
+        padding-bottom: calc(10px + var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px));
     }
 }
 
-/* The position in the queue is left out where that row has no room for it */
+/* The position in the queue is left out where that bar has no room for it */
 @media (max-width: 479.98px) {
     header .navbarCenterOptions .queuePositionIndicator {
         display: none;

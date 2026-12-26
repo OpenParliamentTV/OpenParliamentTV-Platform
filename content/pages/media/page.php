@@ -11,7 +11,9 @@
     // Deliberately outside #content: updateContents() replaces that element's
     // entire inner HTML on every result switch, and FrameTrail uses it as its
     // fullscreenTarget. Out here the panel survives navigation (it only
-    // re-highlights) and stays out of the way in fullscreen.
+    // re-highlights) and stays out of the way in fullscreen. It is fixed to an
+    // edge of the window (player.css): a column at the right on a wide screen,
+    // a sheet above the bar of the controls on a phone.
     if ($isResult && !empty($config["allow"]["playlists"])): ?>
     <section id="queuePanel" class="queuePanel collapsed" hidden></section>
     <?php endif; ?>
