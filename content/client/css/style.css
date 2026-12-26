@@ -2642,6 +2642,30 @@ body.darkmode .resultItem .resultSnippets .resultSnippet:hover {
     opacity: .6;
 }
 
+/* The beginning of the speech, on a card that has no matched passages to quote: five lines, cut off. A speech without text keeps the room, so the cards of a grid have one height. */
+.resultItem .resultExcerpt {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+    line-clamp: 5;
+    height: 8em;
+    overflow: hidden;
+    line-height: 1.6em;
+    font-size: 0.8em;
+    color: #777;
+}
+
+body.darkmode .resultItem .resultExcerpt {
+    color: #D9D9D9;
+}
+
+/* One card per row: there is no row to keep at one height */
+@media (max-width: 575px) {
+    .resultItem .resultExcerpt:empty {
+        display: none;
+    }
+}
+
 /* Footer row for whatever the surface lets you do with the speech: add it to a
    playlist, reorder it, remove it. Sits above the pinned .hitTimeline. */
 .resultItem .resultActions {
@@ -2684,8 +2708,9 @@ body.darkmode .resultItem .resultSnippets .resultSnippet:hover {
    that is left, the second.
 
    A row with hits opens (.open, media-results.js) to the passages that
-   matched; the arrow at its end says so. The places of the hits in the speech
-   (.hitTimeline) are not shown in a row.
+   matched, a row without to the beginning of the speech (.excerpt); the arrow
+   at its end says so. The places of the hits in the speech (.hitTimeline) are
+   not shown in a row.
    What can be done with a speech (.resultActions) stands at the end of the row.
    --------------------------------------------------------------------------- */
 
@@ -2797,7 +2822,8 @@ body.darkmode .resultItem .resultSnippets .resultSnippet:hover {
 }
 
 /* The arrow of a row that opens */
-.resultList.listView .resultItem.hits .resultLink::after {
+.resultList.listView .resultItem.hits .resultLink::after,
+.resultList.listView .resultItem.excerpt .resultLink::after {
     content: '';
     grid-column: 7;
     align-self: center;
@@ -2825,11 +2851,13 @@ body.darkmode .resultItem .resultSnippets .resultSnippet:hover {
 }
 
 /* What an open row shows, below the columns of the speaker and the agenda item */
-.resultList.listView .resultItem .resultSnippets {
+.resultList.listView .resultItem .resultSnippets,
+.resultList.listView .resultItem .resultExcerpt {
     display: none;
     order: 1;
     flex: 0 0 auto;
     width: calc(100% - 20px - 1.3rem - 5.5rem - 24px);
+    height: auto;
     max-height: none;
     margin: 0 10px 10px calc(10px + 1.3rem + 5.5rem + 24px);
     font-size: .9em;
@@ -2842,6 +2870,11 @@ body.darkmode .resultItem .resultSnippets .resultSnippet:hover {
 
 .resultList.listView .resultItem.open .resultSnippets {
     display: block;
+}
+
+/* Cut off after its five lines as on a card: a row is wide, so the list is given more of the text to fill them (result-grid-item.php) */
+.resultList.listView .resultItem.open .resultExcerpt {
+    display: -webkit-box;
 }
 
 /* Phones: a row has the date, the duration and the hits in its first line, the speaker and the agenda item below it, and no head */
@@ -2877,11 +2910,13 @@ body.darkmode .resultItem .resultSnippets .resultSnippet:hover {
         grid-column: 4;
     }
 
-    .resultList.listView .resultItem.hits .resultLink::after {
+    .resultList.listView .resultItem.hits .resultLink::after,
+    .resultList.listView .resultItem.excerpt .resultLink::after {
         grid-column: 5;
     }
 
-    .resultList.listView .resultItem .resultSnippets {
+    .resultList.listView .resultItem .resultSnippets,
+    .resultList.listView .resultItem .resultExcerpt {
         width: calc(100% - 20px - 1.3rem - 12px);
         margin-left: calc(10px + 1.3rem + 12px);
     }
@@ -3029,6 +3064,17 @@ body.darkmode .resultItem .resultSnippets .resultSnippet:hover {
 .speechTimelineCol .resultItem .resultContent,
 .speechTimelineMeasure .resultItem .resultContent {
     height: auto;
+}
+
+/* The beginning of the speech takes the lines it has, and none where there is no text */
+.speechTimelineCol .resultItem .resultExcerpt,
+.speechTimelineMeasure .resultItem .resultExcerpt {
+    height: auto;
+}
+
+.speechTimelineCol .resultItem .resultExcerpt:empty,
+.speechTimelineMeasure .resultItem .resultExcerpt:empty {
+    display: none;
 }
 
 /* The cards are measured as they are drawn, out of sight */

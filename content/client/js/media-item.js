@@ -56,6 +56,9 @@
 			faction = attributes.factionID || "",
 			segments = (node.segments && node.segments.length) ? node.segments : null,
 			snippets = (options.snippets && options.snippets.length) ? options.snippets : null,
+			// The beginning of the speech stands where the passages would: a
+			// card that quotes its hits does not show it.
+			excerpt = (!snippets && typeof options.excerpt === "string") ? options.excerpt : null,
 			duration = Number(attributes.duration) || 0,
 			hitCount = parseInt(attributes.findCount, 10) || 0;
 
@@ -134,6 +137,17 @@
 				snippetList.appendChild(snippetLink);
 			});
 			content.appendChild(snippetList);
+		} else if (excerpt !== null) {
+			// Left without a child when there is no text: an empty one is told
+			// apart by :empty.
+			var excerptEl = el("div", "resultExcerpt");
+			if (excerpt !== "") {
+				var excerptLink = el("a");
+				excerptLink.href = options.href || "#";
+				excerptLink.textContent = excerpt;
+				excerptEl.appendChild(excerptLink);
+			}
+			content.appendChild(excerptEl);
 		}
 
 		if (options.actionsHtml) {
@@ -168,6 +182,7 @@
 		var hasMetadata = !!node.attributes;
 		article.classList.toggle("hits", !!(node.segments && node.segments.length));
 		article.classList.toggle("numbered", options.position !== null && options.position !== undefined);
+		article.classList.toggle("excerpt", !(options.snippets && options.snippets.length) && typeof options.excerpt === "string" && options.excerpt !== "");
 		article.classList.toggle("placeholder", !hasMetadata);
 	}
 
@@ -233,7 +248,7 @@
 		 * @param {object} node    A mediaQueueNode; without `attributes` it
 		 *                         renders as a placeholder to be filled later.
 		 * @param {object} options href, position, speakerHtml, showTitle,
-		 *                         showHitCount, snippets, snippetHrefBase, actionsHtml,
+		 *                         showHitCount, snippets, snippetHrefBase, excerpt, actionsHtml,
 		 *                         classes, dataAttrs, onLinkClick.
 		 * @return {HTMLElement} The <article class="resultItem">
 		 */

@@ -258,9 +258,7 @@ class MediaResultsManager {
     }
     
     /**
-     * List view: a row opens to the passages that matched. The play icon, and
-     * a click with a modifier key, go to the speech as the row's link does
-     * where there is nothing to open.
+     * List view: a row opens to the passages that matched or, without any, to the beginning of the speech. The play icon, and a click with a modifier key, go to the speech as the row's link does where there is nothing to open.
      */
     setupListRows() {
         const list = document.querySelector(this.container + ' .resultList.listView');
@@ -268,13 +266,13 @@ class MediaResultsManager {
             return;
         }
         
-        list.querySelectorAll('.resultItem.hits .resultLink').forEach((link) => link.setAttribute('aria-expanded', 'false'));
+        list.querySelectorAll('.resultItem.hits .resultLink, .resultItem.excerpt .resultLink').forEach((link) => link.setAttribute('aria-expanded', 'false'));
         
         // In the capture phase, ahead of the page transition every local link
         // carries (updateLinkTransitions in generic.js), which would otherwise
         // take the click and leave the page.
         list.addEventListener('click', (evt) => {
-            const link = evt.target.closest('.resultItem.hits .resultLink');
+            const link = evt.target.closest('.resultItem.hits .resultLink, .resultItem.excerpt .resultLink');
             if (!link || evt.metaKey || evt.ctrlKey || evt.shiftKey || evt.altKey || evt.target.closest('.icon-play-1')) {
                 return;
             }

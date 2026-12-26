@@ -30,6 +30,9 @@
  *      snippets          array   Raw `_finds` — matched passages to quote.
  *      snippetHrefBase   string  Base URL for snippet links; `&t=<start>` is
  *                                appended (defaults to `href`).
+ *      excerpt           string  The beginning of the speech as plain text
+ *                                (mediaBuildExcerpt()), shown where there are
+ *                                no snippets. An empty string keeps its room.
  *      actionsHtml       string  Ready-built buttons for the footer row.
  *      classes           string  Extra classes on the <article> (default 'col').
  *      dataAttrs         array   Extra data-* attributes, keyed without prefix.
@@ -41,6 +44,9 @@ $itemAttributes = $mediaItem["attributes"] ?? [];
 $itemOptions = $mediaItemOptions ?? [];
 
 $itemSnippets = !empty($itemOptions["snippets"]) ? $itemOptions["snippets"] : null;
+// The beginning of the speech stands where the passages would: a card that
+// quotes its hits does not show it.
+$itemExcerpt = ($itemSnippets === null && isset($itemOptions["excerpt"])) ? (string)$itemOptions["excerpt"] : null;
 $itemSegments = !empty($mediaItem["segments"]) ? $mediaItem["segments"] : null;
 $itemDuration = (float)($itemAttributes["duration"] ?? 0);
 $itemFaction = $itemAttributes["factionID"] ?? '';
@@ -56,6 +62,9 @@ if ($itemSegments) {
 }
 if (isset($itemOptions["position"])) {
     $itemClasses .= ' numbered';
+}
+if ($itemExcerpt !== null && $itemExcerpt !== '') {
+    $itemClasses .= ' excerpt';
 }
 
 $formattedDuration = $itemDuration >= 3600 ? gmdate("H:i:s", $itemDuration) : gmdate("i:s", $itemDuration);
@@ -103,6 +112,13 @@ foreach (($itemOptions["dataAttrs"] ?? []) as $dataName => $dataValue) {
 				?>
 				<a class="resultSnippet" href="<?= hAttr($snippetHrefBase.'&t='.$snippet['data-start']) ?>" title="<?= hAttr(L::playlistSegment()) ?>"><?= $snippet['context'] ?></a>
 				<?php
+			}
+			echo '</div>';
+		} elseif ($itemExcerpt !== null) {
+			// No whitespace inside: an empty one is told apart by :empty.
+			echo '<div class="resultExcerpt">';
+			if ($itemExcerpt !== '') {
+				echo '<a href="'.hAttr($itemOptions["href"] ?? '').'">'.h($itemExcerpt).'</a>';
 			}
 			echo '</div>';
 		}

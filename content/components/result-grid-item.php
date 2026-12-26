@@ -47,12 +47,17 @@ $mediaItemOptions = [
 	"speakerHtml" => $highlightedName,
 	"showTitle" => ($sortFactor == null || $sortFactor != 'topic'),
 	"snippets" => $result_item["_finds"] ?? null,
+	// Without passages to quote, the card shows how the speech begins: five
+	// lines, which the stylesheet cuts off. It gets more text than they hold at
+	// any width, far more in the list, whose rows are as wide as the page.
+	"excerpt" => empty($result_item["_finds"]) ? mediaBuildExcerpt($result_item, $resultView === 'list' ? 2000 : 600) : null,
 	"actionsHtml" => $itemActions,
 ];
 
 if ($resultView === 'list') {
 	// A row: the agenda item has its own column, and the hit count stands in
-	// for the passages while the row is closed.
+	// for the passages while the row is closed. A row without hits opens to
+	// the beginning of the speech.
 	$mediaItemOptions["classes"] = '';
 	$mediaItemOptions["showTitle"] = true;
 	$mediaItemOptions["showHitCount"] = true;

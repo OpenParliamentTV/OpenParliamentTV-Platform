@@ -610,6 +610,101 @@ function mediaMainSpeakerRole($annotationsArray) {
 }
 
 /**
+ * The beginning of a speech as plain text, for the cards that have no matched passages to quote.
+ *
+ * The text is the main speaker's, in the order it was spoken, without the comments and without what the chair and other speakers say. A speech the chair holds has no main speaker text, so there the excerpt is taken from all of its speech segments.
+ *
+ * The opening address is left out: most speeches begin "Frau Präsidentin! Liebe Kolleginnen und Kollegen!", which would fill the excerpt of every card with the same words. It is recognised by its shape, not by its words, so the rule holds for every parliament: the short sentences ending in an exclamation mark that a speech opens with, together with a short sentence leading up to one ("Vielen Dank. – Frau Präsidentin!"). A speech that is nothing but its address keeps it.
+ *
+ * @param array $node A media node or a search hit carrying attributes.textContents
+ * @param int $maxLength The length the excerpt is cut to, at the end of a word
+ * @return string The excerpt, or an empty string when the speech has no text
+ */
+function mediaBuildExcerpt($node, $maxLength = 300) {
+
+    $textContents = $node["attributes"]["textContents"] ?? null;
+    if (!is_array($textContents)) {
+        return "";
+    }
+
+    // More sentences than the longest excerpt asked for can hold
+    $sentenceLimit = 200;
+    $mainSentences = [];
+    $allSentences = [];
+    foreach ($textContents as $textContent) {
+        foreach (($textContent["textBody"] ?? []) as $textBodyItem) {
+            if (!is_array($textBodyItem) || ($textBodyItem["type"] ?? null) !== "speech") {
+                continue;
+            }
+            $isMainSpeaker = ($textBodyItem["speakerstatus"] ?? null) === "main-speaker";
+            foreach (($textBodyItem["sentences"] ?? []) as $sentence) {
+                $text = trim((string)($sentence["text"] ?? ""));
+                if ($text === "") {
+                    continue;
+                }
+                if ($isMainSpeaker && count($mainSentences) < $sentenceLimit) {
+                    $mainSentences[] = $text;
+                }
+                if (count($allSentences) < $sentenceLimit) {
+                    $allSentences[] = $text;
+                }
+            }
+        }
+        // One transcript is enough: a second one would be the same speech again
+        if (!empty($allSentences)) {
+            break;
+        }
+    }
+
+    $sentences = !empty($mainSentences) ? $mainSentences : $allSentences;
+    if (empty($sentences)) {
+        return "";
+    }
+
+    // The dashes the proceedings set where a speaker goes on after an interruption
+    $stripDashes = function ($text) {
+        return trim(preg_replace('/^[\s\-–—]+|[\s\-–—]+$/u', '', $text));
+    };
+    $isAddress = function ($text) use ($stripDashes) {
+        $text = $stripDashes($text);
+        return mb_strlen($text) <= 60 && mb_substr($text, -1) === "!";
+    };
+
+    $first = 0;
+    $sentenceCount = count($sentences);
+    while ($first < $sentenceCount) {
+        if ($isAddress($sentences[$first])) {
+            $first++;
+        } elseif (isset($sentences[$first + 1]) && mb_strlen($stripDashes($sentences[$first])) <= 45 && $isAddress($sentences[$first + 1])) {
+            $first += 2;
+        } else {
+            break;
+        }
+    }
+    if ($first >= $sentenceCount) {
+        $first = 0;
+    }
+
+    $excerpt = "";
+    for ($i = $first; $i < $sentenceCount && mb_strlen($excerpt) <= $maxLength; $i++) {
+        $excerpt .= ($excerpt === "" ? "" : " ") . $sentences[$i];
+    }
+    $excerpt = preg_replace('/^[\s\-–—]+/u', '', $excerpt);
+    $excerpt = trim(preg_replace('/\s+/u', ' ', $excerpt));
+
+    if (mb_strlen($excerpt) > $maxLength) {
+        $excerpt = mb_substr($excerpt, 0, $maxLength);
+        $lastSpace = mb_strrpos($excerpt, " ");
+        if ($lastSpace !== false && $lastSpace > $maxLength / 2) {
+            $excerpt = mb_substr($excerpt, 0, $lastSpace);
+        }
+        $excerpt = rtrim($excerpt, " ,;:-–—") . "…";
+    }
+
+    return $excerpt;
+}
+
+/**
  * Convert a search hit's `_finds` into the player's segment shape.
  *
  * Finds arrive from OpenSearch highlighting as {data-start, data-end, class,
