@@ -30,6 +30,7 @@ x-robots-tag: noindex
                 "speaker": "Jürgen Trittin",
                 "speakerID": "Q11762",
                 "speakerRole": null,
+                "speakerChair": null,
                 "faction": "DIE GRÜNEN",
                 "factionID": "Q1007353",
                 "findCount": 2
@@ -56,6 +57,7 @@ x-robots-tag: noindex
                 "speaker": null,
                 "speakerID": null,
                 "speakerRole": null,
+                "speakerChair": null,
                 "faction": null,
                 "factionID": null,
                 "findCount": 1

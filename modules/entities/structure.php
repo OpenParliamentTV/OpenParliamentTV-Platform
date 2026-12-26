@@ -17,6 +17,7 @@
 
 require_once(__DIR__ . "/errors.php");
 require_once(__DIR__ . "/preview.php");
+require_once(__DIR__ . "/media.php"); // mediaResolveChairRole()
 require_once(__DIR__ . "/../../config.php");
 require_once(__DIR__ . "/../utilities/functions.php"); // optvParseStringId()
 require_once(__DIR__ . "/../utilities/safemysql.class.php");
@@ -269,7 +270,9 @@ function structureLoadAgendaItems($dbp, array $tbl, array $sessionIDs)
  *
  * A person appears once per agenda item. Whoever chairs the sitting opens and closes every agenda item, so the chair is left out wherever anyone else spoke. The faction is the one the speech was held for, not the one the person belongs to today.
  *
- * @return array [ AgendaItemID => [ [ 'id', 'label', 'faction' => [ 'id', 'label' ] | null ], … ] ]
+ * A speaker who is listed and chairs the sitting carries the office in `chair` ("president", "vice-president", "interim-president"). That is the case where nobody else spoke on the item, and where the speeches of the others have no transcript to name the chair. The office is taken as mediaMainSpeakerChair() takes it: from the role on the main-speaker annotation of an item the person holds, unless the transcript of that item has a main speaker's text, and otherwise from the context in which the transcripts of the other speeches name the person.
+ *
+ * @return array [ AgendaItemID => [ [ 'id', 'label', 'faction' => [ 'id', 'label' ] | null, 'chair' => string | null ], … ] ]
  */
 function structureLoadSpeakers($dbp, array $tbl, array $agendaItemIDs)
 {
@@ -282,25 +285,37 @@ function structureLoadSpeakers($dbp, array $tbl, array $agendaItemIDs)
     $mediaRows = $dbp->getAll("SELECT MediaID, MediaAgendaItemID FROM ?n WHERE MediaPublic=1 AND MediaAgendaItemID IN (?a) ORDER BY MediaDateStart, MediaID",
         $tbl["Media"], $agendaItemIDs);
     foreach ($mediaRows as $mediaRow) {
-        $speeches[$mediaRow["MediaID"]] = ["item" => $mediaRow["MediaAgendaItemID"], "person" => null, "faction" => null];
+        $speeches[$mediaRow["MediaID"]] = ["item" => $mediaRow["MediaAgendaItemID"], "person" => null, "faction" => null, "chair" => null];
     }
     if (empty($speeches)) {
         return [];
     }
 
-    $rows = $dbp->getAll("SELECT AnnotationMediaID, AnnotationContext, AnnotationResourceID FROM ?n WHERE AnnotationMediaID IN (?a) AND AnnotationContext IN (?a)",
+    $rows = $dbp->getAll("SELECT AnnotationMediaID, AnnotationContext, AnnotationResourceID, AnnotationAdditionalInformation FROM ?n WHERE AnnotationMediaID IN (?a) AND AnnotationContext IN (?a)",
         $tbl["Annotation"], array_keys($speeches),
         array_merge(['main-speaker', 'main-speaker-faction'], OPTV_STRUCTURE_CHAIR_CONTEXTS));
 
-    $chairs = [];     // AgendaItemID => [ PersonID => true ]
+    $chairs = [];     // AgendaItemID => [ PersonID => office ]
     foreach ($rows as $row) {
         $mediaID = $row["AnnotationMediaID"];
         if ($row["AnnotationContext"] === 'main-speaker') {
             $speeches[$mediaID]["person"] = $row["AnnotationResourceID"];
+            $information = json_decode((string)$row["AnnotationAdditionalInformation"], true);
+            $speeches[$mediaID]["chair"] = mediaResolveChairRole(is_array($information) ? ($information["role"] ?? null) : null);
         } elseif ($row["AnnotationContext"] === 'main-speaker-faction') {
             $speeches[$mediaID]["faction"] = $row["AnnotationResourceID"];
         } else {
-            $chairs[$speeches[$mediaID]["item"]][$row["AnnotationResourceID"]] = true;
+            $chairs[$speeches[$mediaID]["item"]][$row["AnnotationResourceID"]] = $row["AnnotationContext"];
+        }
+    }
+
+    // The role says who holds the office, the transcript whether the item is the chair's: one with a main speaker's text is a speech the person held as a member.
+    $chairItems = array_keys(array_filter($speeches, function ($speech) { return $speech["chair"] !== null; }));
+    if (!empty($chairItems)) {
+        $heldAsMember = $dbp->getCol("SELECT DISTINCT TextMediaID FROM ?n WHERE TextMediaID IN (?a) AND TextBody LIKE ?s",
+            $tbl["Text"], $chairItems, '%"speakerstatus":"main-speaker"%');
+        foreach ($heldAsMember as $mediaID) {
+            $speeches[$mediaID]["chair"] = null;
         }
     }
 
@@ -322,7 +337,12 @@ function structureLoadSpeakers($dbp, array $tbl, array $agendaItemIDs)
     $all = [];        // AgendaItemID => [ PersonID => speaker ]
     foreach ($speeches as $speech) {
         $person = $previews['person|' . $speech["person"]] ?? null;
-        if (!$person || isset($all[$speech["item"]][$person['id']])) {
+        if (!$person) {
+            continue;
+        }
+        if (isset($all[$speech["item"]][$person['id']])) {
+            // A later item of the same person can be the one that names the office
+            $all[$speech["item"]][$person['id']]['chair'] = $all[$speech["item"]][$person['id']]['chair'] ?? $speech["chair"];
             continue;
         }
         $faction = $previews['organisation|' . $speech["faction"]] ?? null;
@@ -330,6 +350,7 @@ function structureLoadSpeakers($dbp, array $tbl, array $agendaItemIDs)
             'id' => $person['id'],
             'label' => $person['label'],
             'faction' => $faction ? ['id' => $faction['id'], 'label' => $faction['label']] : null,
+            'chair' => $speech["chair"] ?? ($chairs[$speech["item"]][$speech["person"]] ?? null),
         ];
     }
 

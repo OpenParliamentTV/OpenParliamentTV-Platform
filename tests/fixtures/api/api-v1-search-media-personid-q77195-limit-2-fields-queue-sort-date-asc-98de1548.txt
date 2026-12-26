@@ -30,6 +30,7 @@ x-robots-tag: noindex
                 "speaker": "Petra Pau",
                 "speakerID": "Q77195",
                 "speakerRole": "Bundestagsvizepräsidentin",
+                "speakerChair": "vice-president",
                 "faction": "DIE LINKE",
                 "factionID": "Q1826856",
                 "findCount": 0
@@ -47,6 +48,7 @@ x-robots-tag: noindex
                 "speaker": "Petra Pau",
                 "speakerID": "Q77195",
                 "speakerRole": "Bundestagsvizepräsidentin",
+                "speakerChair": "vice-president",
                 "faction": "DIE LINKE",
                 "factionID": "Q1826856",
                 "findCount": 0

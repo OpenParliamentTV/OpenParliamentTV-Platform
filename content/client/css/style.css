@@ -434,11 +434,6 @@ h2, h3 {
     font-weight: 400;
 }
 
-/* The third level has the size of the text around it */
-h3 {
-    font-size: 1em;
-}
-
 .bg-white {
     background: var(--primary-bg-color) !important;
 }
@@ -1277,6 +1272,12 @@ table .thumbnailContainer {
     display: flex;
     flex-direction: column;
     gap: 10px;
+}
+
+/* The headings of the structural lists have the size of the text around them */
+.structureGroup,
+.structureItem .structureTitle {
+    font-size: 1em;
 }
 
 .structureGroup {
@@ -2846,6 +2847,14 @@ table td.thumbnailColumn-organisation .rounded-circle img {
 
 .resultItem .resultHitCount .icon-search {
     margin-right: .2rem;
+}
+
+/* The sign behind the name of whoever chairs the sitting: the item is a call
+   or a transition, not a speech. The speakers of an agenda item carry the same
+   sign (.structureChair). */
+.resultItem .resultChair,
+.structureItem .structureChair {
+    opacity: .7;
 }
 
 .resultItem .resultTitle {

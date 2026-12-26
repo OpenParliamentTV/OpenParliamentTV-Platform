@@ -609,6 +609,71 @@ function mediaMainSpeakerRole($annotationsArray) {
     return null;
 }
 
+/** The offices in which someone chairs a sitting, as the transcript names them in `speakerstatus`. */
+const OPTV_MEDIA_CHAIR_STATUS = ['president', 'vice-president', 'interim-president'];
+
+/**
+ * The names the session data give the chair's office in the role of a main speaker, for the speeches that have no transcript. The role is free text in the language of the parliament ("Bundestagsvizepräsidentin", "Präsident"), so a parliament whose data name the office differently is added here. The pattern takes the whole role, which keeps "Ministerpräsident Sachsen" and "Bundespräsident" out. Mirrored in content/client/js/media-item.js.
+ */
+const OPTV_MEDIA_CHAIR_ROLE_PATTERN = '/^(?:bundestags|landtags)?(vize|alters)?präsident(?:in)?$/iu';
+
+/**
+ * The office in which the main speaker chairs the sitting ("president", "vice-president", "interim-president"), or null when the speech is a regular one.
+ *
+ * Whoever chairs is credited as the main speaker of what lies between the speeches: the call of an agenda item, a transition, the result of a vote. The transcript tells such an item apart: its text is the chair's and none of it a main speaker's. A vice-president who speaks as a member is a main speaker there and has no office here. A speech without a transcript goes by the role on its main-speaker annotation, which is either one of the three offices itself or the name the parliament has for one (OPTV_MEDIA_CHAIR_ROLE_PATTERN).
+ *
+ * Needs `annotations.data` and, for the transcript, no more of it than `attributes.textContents[].textBody[].speakerstatus`.
+ *
+ * @param array $node A media node or a search hit
+ * @return string|null One of OPTV_MEDIA_CHAIR_STATUS
+ */
+function mediaMainSpeakerChair($node) {
+
+    $chair = null;
+    $textContents = $node["attributes"]["textContents"] ?? null;
+    foreach ((is_array($textContents) ? $textContents : []) as $textContent) {
+        $textBody = is_array($textContent) ? ($textContent["textBody"] ?? null) : null;
+        foreach ((is_array($textBody) ? $textBody : []) as $textBodyItem) {
+            $status = is_array($textBodyItem) ? ($textBodyItem["speakerstatus"] ?? null) : null;
+            if ($status === "main-speaker") {
+                return null;
+            }
+            if ($chair === null && in_array($status, OPTV_MEDIA_CHAIR_STATUS, true)) {
+                $chair = $status;
+            }
+        }
+    }
+    if ($chair !== null) {
+        return $chair;
+    }
+
+    return mediaResolveChairRole(mediaMainSpeakerRole($node["annotations"]["data"] ?? null));
+}
+
+/**
+ * The office of the chair a main speaker's role names, or null when it names none: the role is either one of the three offices itself or the name the parliament has for one (OPTV_MEDIA_CHAIR_ROLE_PATTERN).
+ *
+ * The role alone does not say that the chair holds the item, since a vice-president keeps the role when speaking as a member. mediaMainSpeakerChair() asks the transcript first; a caller that has the role only has to do the same.
+ *
+ * @param mixed $role The role of a main-speaker annotation (additionalInformation.role)
+ * @return string|null One of OPTV_MEDIA_CHAIR_STATUS
+ */
+function mediaResolveChairRole($role) {
+
+    if (!is_string($role)) {
+        return null;
+    }
+    if (in_array($role, OPTV_MEDIA_CHAIR_STATUS, true)) {
+        return $role;
+    }
+    if (preg_match(OPTV_MEDIA_CHAIR_ROLE_PATTERN, trim($role), $match)) {
+        $prefix = mb_strtolower($match[1] ?? '');
+        return $prefix === 'vize' ? 'vice-president' : ($prefix === 'alters' ? 'interim-president' : 'president');
+    }
+
+    return null;
+}
+
 /**
  * The beginning of a speech as plain text, for the cards that have no matched passages to quote.
  *
@@ -744,7 +809,8 @@ function mediaFindsToSegments($finds) {
 /**
  * Build the compact queue node behind `fields=queue`.
  *
- * One row of the player's queue panel: who spoke, for which faction, on which
+ * One row of the player's queue panel: who spoke, for which faction or in which
+ * office of the chair (`speakerChair`, mediaMainSpeakerChair()), on which
  * agenda item, how long, when — plus the segments to jump between. Everything
  * the full search result carries beyond that (transcripts above all) is dropped
  * here rather than shipped to the browser.
@@ -777,6 +843,7 @@ function mediaQueueNode($hit) {
             "speaker" => $speaker["attributes"]["label"] ?? null,
             "speakerID" => $speaker["id"] ?? null,
             "speakerRole" => $role === null ? null : translateContextValue($role),
+            "speakerChair" => mediaMainSpeakerChair($hit),
             "faction" => $faction["attributes"]["label"] ?? null,
             "factionID" => $faction["id"] ?? null,
             "findCount" => $segments === null ? 0 : count($segments),

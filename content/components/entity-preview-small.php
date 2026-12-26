@@ -16,11 +16,13 @@
  * @var array $relationshipItem A media annotation node (modules/entities/media.php).
  * @var int   $tmpCount         Optional occurrence count for the "found" badge.
  * @var array $annotation       Optional annotation the count came from.
+ * @var array $speech           Optional media node the annotation belongs to.
  */
 
 require_once(__DIR__ . '/../../modules/utilities/security.php');
 require_once(__DIR__ . '/../../modules/utilities/entities.php');
 require_once(__DIR__ . '/../../modules/entities/preview.php');
+require_once(__DIR__ . '/../../modules/entities/media.php'); // OPTV_MEDIA_CHAIR_STATUS, mediaMainSpeakerChair()
 
 $entityItem = entityPreviewNodeFromEntity($relationshipItem);
 
@@ -41,6 +43,14 @@ if ($entityItem !== null) {
             "proceedingsReference",
         ], true)) {
         $entityItemOptions["contextLabel"] = translateContextValue($previewContext);
+
+        // Whoever chairs the sitting carries the sign the speech cards give
+        // the chair (.resultChair), everyone else the one for a speaker. That
+        // holds for a main speaker too, where the chair holds the item.
+        if (in_array($previewContext, OPTV_MEDIA_CHAIR_STATUS, true)
+            || ($previewContext === "main-speaker" && isset($speech) && mediaMainSpeakerChair($speech) !== null)) {
+            $entityItemOptions["contextIcon"] = "icon-graduation-cap";
+        }
     }
 
     // How often NER found this entity in the transcript. Only meaningful on the

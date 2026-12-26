@@ -13,6 +13,7 @@
 
 require_once(__DIR__ . '/../../modules/utilities/security.php');
 require_once(__DIR__ . '/../../modules/utilities/structure-labels.php');
+require_once(__DIR__ . '/../../modules/utilities/entities.php'); // translateContextValue()
 
 $structureNode = $structureItem ?? [];
 $structureOptions = $structureItemOptions ?? [];
@@ -72,6 +73,11 @@ if (isset($structureNode['sessionCount'])) {
 		<div class="structureContents"><span class="icon-type-person" aria-hidden="true"></span><?php
 			foreach (array_values($structureNode['speakers']) as $structureIndex => $structureSpeaker) {
 				echo ($structureIndex > 0 ? '&nbsp;· ' : '').'<span class="structureSpeaker">'.h($structureSpeaker['label']);
+				// Whoever chairs the sitting carries the sign the speech cards give the chair (.resultChair), with the office as its title.
+				if (!empty($structureSpeaker['chair'])) {
+					$structureChairLabel = (string)translateContextValue($structureSpeaker['chair']);
+					echo ' <span class="structureChair icon-graduation-cap" role="img" title="'.hAttr($structureChairLabel).'" aria-label="'.hAttr($structureChairLabel).'"></span>';
+				}
 				if (!empty($structureSpeaker['faction']['id'])) {
 					echo ' <span class="partyIndicator partyIndicatorInline" data-faction="'.hAttr($structureSpeaker['faction']['id']).'">'.h($structureSpeaker['faction']['label']).'</span>';
 				}

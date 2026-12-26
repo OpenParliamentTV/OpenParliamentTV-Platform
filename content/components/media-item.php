@@ -36,6 +36,7 @@
  */
 
 require_once(__DIR__ . '/../../modules/utilities/security.php');
+require_once(__DIR__ . '/../../modules/utilities/entities.php'); // translateContextValue()
 
 $itemAttributes = $mediaItem["attributes"] ?? [];
 $itemOptions = $mediaItemOptions ?? [];
@@ -47,6 +48,8 @@ $itemExcerpt = ($itemSnippets === null && !empty($itemOptions["excerpt"])) ? (st
 $itemSegments = !empty($mediaItem["segments"]) ? $mediaItem["segments"] : null;
 $itemDuration = (float)($itemAttributes["duration"] ?? 0);
 $itemFaction = $itemAttributes["factionID"] ?? '';
+$itemChair = (string)($itemAttributes["speakerChair"] ?? '');
+$itemChairLabel = $itemChair !== '' ? (string)translateContextValue($itemChair) : '';
 
 // The hit count stands in for the passages on cards that carry the segments but
 // not the text to quote them with — a stored playlist has no search behind it.
@@ -84,10 +87,15 @@ foreach (($itemOptions["dataAttrs"] ?? []) as $dataName => $dataValue) {
 			?></div>
 			<div class="resultMeta">
 				<?php
+				echo $speakerHtml;
+				// Whoever chairs the sitting is marked behind the name, with the
+				// office as the title: such an item is a call or a transition,
+				// not a speech.
+				if ($itemChair !== '') {
+					echo ' <span class="resultChair icon-graduation-cap" role="img" title="'.hAttr($itemChairLabel).'" aria-label="'.hAttr($itemChairLabel).'"></span>';
+				}
 				if (!empty($itemAttributes["faction"])) {
-					echo $speakerHtml.' <span class="partyIndicator partyIndicatorInline" data-faction="'.hAttr($itemFaction).'">'.h($itemAttributes["faction"]).'</span>';
-				} else {
-					echo $speakerHtml;
+					echo ' <span class="partyIndicator partyIndicatorInline" data-faction="'.hAttr($itemFaction).'">'.h($itemAttributes["faction"]).'</span>';
 				}
 				?>
 			</div>

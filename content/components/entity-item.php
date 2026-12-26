@@ -28,7 +28,9 @@
  *      countLabel     string  What the number means; becomes its title.
  *      score          float   Relative weight, drawn as a proportional bar.
  *      scoreMax       float   What a full bar means (defaults to `score`).
- *      contextLabel   string  Role line, prefixed with the megaphone icon.
+ *      contextLabel   string  Role line, prefixed with an icon.
+ *      contextIcon    string  The icon class of the role line (default
+ *                             'icon-mic': someone who speaks).
  *      timeLabel      string  A time of day or a span of it, prefixed with the
  *                             clock icon.
  *      step           string  'previous' | 'next': the card leads to the item
@@ -123,7 +125,7 @@ foreach (($entityOptions['dataAttrs'] ?? []) as $dataName => $dataValue) {
 				<div class="entitySecondary break-lines truncate-lines"><?= h($entitySecondaryLabel) ?></div>
 				<?php endif; ?>
 				<?php if (!empty($entityOptions['contextLabel'])): ?>
-				<div class="entityContext"><span class="icon-megaphone"></span><?= h($entityOptions['contextLabel']) ?></div>
+				<div class="entityContext"><span class="<?= hAttr($entityOptions['contextIcon'] ?? 'icon-mic') ?>"></span><?= h($entityOptions['contextLabel']) ?></div>
 				<?php endif; ?>
 				<?php if (!empty($entityOptions['timeLabel'])): ?>
 				<div class="entityTime"><span class="icon-clock-1" aria-hidden="true"></span><?= h($entityOptions['timeLabel']) ?></div>

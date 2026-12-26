@@ -1303,12 +1303,16 @@ const OPTV_SEARCH_MAX_RESULT_WINDOW = 10000;
  * mediaMainFaction() / mediaMainSpeakerRole() read to decide who the speaker is,
  * and reusing them beats inventing a second convention. It never leaves the
  * server — mediaSearch() folds it into scalar attributes before responding.
+ *
+ * Of the transcript only the speaker status of its segments is in the list:
+ * mediaMainSpeakerChair() reads from it whether the chair holds the item.
  */
 const OPTV_QUEUE_SOURCE_FIELDS = [
     "id",
     "attributes.dateStart",
     "attributes.duration",
     "attributes.parliament",
+    "attributes.textContents.textBody.speakerstatus",
     "relationships.agendaItem.data.attributes.title",
     "relationships.people.data",
     "relationships.organisations.data",

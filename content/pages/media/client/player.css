@@ -190,10 +190,20 @@ body.darkmode .frametrail-body[data-frametrail-theme="openparliamenttv"] {
 	background: transparent;
 	white-space: nowrap;
 	vertical-align: 1px;
+	font-weight: 200;
 }
 
 .playerTitle .speechMeta {
 	margin-bottom: 3px;
+}
+
+/* The type icons of the electoral period, the session and the agenda item
+   stand right behind the separator before them. They are glyphs of the
+   platform's icon font: FrameTrail's stylesheet gives every icon on this page
+   its own font, which does not hold them. */
+.playerTitle .speechMeta a > [class^="icon-type-"]:before {
+	font-family: "frametrail-webfont" !important;
+	margin-left: 0;
 }
 
 .playerTitle h3 {

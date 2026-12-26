@@ -179,7 +179,7 @@
 			const context = document.createElement('div');
 			context.className = 'entityContext';
 			const icon = document.createElement('span');
-			icon.className = 'icon-megaphone';
+			icon.className = options.contextIcon || 'icon-mic';
 			context.appendChild(icon);
 			context.appendChild(document.createTextNode(options.contextLabel));
 			body.appendChild(context);

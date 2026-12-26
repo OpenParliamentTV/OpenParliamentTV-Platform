@@ -44,6 +44,51 @@
 		return node;
 	}
 
+	/** Mirrors OPTV_MEDIA_CHAIR_STATUS and OPTV_MEDIA_CHAIR_ROLE_PATTERN (modules/entities/media.php). */
+	var CHAIR_STATUS = ["president", "vice-president", "interim-president"],
+		CHAIR_ROLE_PATTERN = /^(?:bundestags|landtags)?(vize|alters)?präsident(?:in)?$/i;
+
+	/** The office's name in the language of the page: what translateContextValue() gives the partial. */
+	function chairLabel(status) {
+		var key = "context" + status.replace(/-([a-z])/g, function (match, letter) { return letter.toUpperCase(); });
+		return t(key, status);
+	}
+
+	/**
+	 * Mirrors mediaMainSpeakerChair(): the office in which the main speaker
+	 * chairs the sitting, or null. The transcript decides where there is one,
+	 * the role on the main-speaker annotation where there is none.
+	 */
+	function chairOf(hit, annotations) {
+		var chair = null,
+			regular = false,
+			role = null;
+
+		(((hit.attributes || {}).textContents) || []).forEach(function (textContent) {
+			((textContent && textContent.textBody) || []).forEach(function (textBodyItem) {
+				var status = textBodyItem ? textBodyItem.speakerstatus : null;
+				if (status === "main-speaker") { regular = true; }
+				if (chair === null && CHAIR_STATUS.indexOf(status) !== -1) { chair = status; }
+			});
+		});
+		if (regular) { return null; }
+		if (chair !== null) { return chair; }
+
+		(annotations || []).forEach(function (annotation) {
+			var attributes = annotation.attributes || {};
+			if (role === null && attributes.context === "main-speaker" && attributes.additionalInformation && attributes.additionalInformation.role) {
+				role = attributes.additionalInformation.role;
+			}
+		});
+		if (typeof role !== "string") { return null; }
+		if (CHAIR_STATUS.indexOf(role) !== -1) { return role; }
+
+		var match = CHAIR_ROLE_PATTERN.exec(role.trim());
+		if (!match) { return null; }
+		var prefix = (match[1] || "").toLowerCase();
+		return prefix === "vize" ? "vice-president" : (prefix === "alters" ? "interim-president" : "president");
+	}
+
 	/**
 	 * The card's inner `.resultContent`. Split out from build() so a row that
 	 * arrived without metadata can be refilled later without being replaced —
@@ -106,6 +151,17 @@
 			meta.innerHTML = options.speakerHtml;
 		} else {
 			meta.textContent = attributes.speaker || "";
+		}
+		// Whoever chairs the sitting is marked behind the name, with the office
+		// as the title: such an item is a call or a transition, not a speech.
+		if (attributes.speakerChair) {
+			var chair = el("span", "resultChair icon-graduation-cap"),
+				chairName = chairLabel(attributes.speakerChair);
+			chair.setAttribute("role", "img");
+			chair.setAttribute("aria-label", chairName);
+			chair.title = chairName;
+			meta.appendChild(document.createTextNode(" "));
+			meta.appendChild(chair);
 		}
 		if (attributes.faction) {
 			var factionLabel = el("span", "partyIndicator partyIndicatorInline");
@@ -202,7 +258,8 @@
 		 * `_finds` a `fields=queue` response drops.
 		 *
 		 * speakerRole is deliberately absent: the card never shows it, and
-		 * translating it is the server's job.
+		 * translating it is the server's job. speakerChair is the office as
+		 * the data name it, which the card translates itself (chairLabel()).
 		 */
 		fromSearchHit: function (hit) {
 			var attributes = hit.attributes || {},
@@ -231,6 +288,7 @@
 					title: (agendaItem && agendaItem.attributes) ? (agendaItem.attributes.title || null) : null,
 					speaker: (speaker && speaker.attributes) ? speaker.attributes.label : null,
 					speakerID: speaker ? speaker.id : null,
+					speakerChair: chairOf(hit, annotations),
 					faction: (faction && faction.attributes) ? faction.attributes.label : null,
 					factionID: faction ? faction.id : null,
 					findCount: segments.length
