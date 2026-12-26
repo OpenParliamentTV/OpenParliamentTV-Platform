@@ -3022,6 +3022,12 @@ body.darkmode .resultItem .resultExcerpt {
     visibility: hidden;
 }
 
+/* The clock before a time of day, on the axis of the timeline and on the dividers of the grid */
+.speechTimelineLabel .icon-clock-1,
+.sortDivider .icon-clock-1 {
+    opacity: .7;
+}
+
 .speechTimelineTick {
     position: absolute;
     left: 0;

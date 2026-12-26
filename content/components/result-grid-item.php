@@ -13,6 +13,7 @@
  * @var string $highlightedName Speaker label, ?person= match wrapped in <em>
  * @var string|null $sortFactor 'topic' groups by agenda item, so the card drops its title
  * @var string $resultView      'grid', 'list' or 'timeline' (result-grid.php)
+ * @var string $timelineUnit    What a group of the timeline is: 'day', 'topic', 'hour' or 'speech' (result-grid.php)
  * @var string $formattedDate   The speech's date, d.m.Y
  */
 
@@ -62,19 +63,32 @@ if ($resultView === 'list') {
 	$mediaItemOptions["showTitle"] = true;
 	$mediaItemOptions["showHitCount"] = true;
 } elseif ($resultView === 'timeline') {
-	// A card on the time axis: data-group is the group it belongs to and the
-	// name of that group on the axis — the sitting day, or the agenda item when
-	// sorting by topic; data-date is the day for the marker on the time period
-	// filter.
-	$itemGroup = $formattedDate;
-	if ($sortFactor == 'topic' && ($mediaItem["attributes"]["title"] ?? '') !== '') {
-		$itemGroup .= ' – '.$mediaItem["attributes"]["title"];
+	// A card on the time axis: data-group is the group it belongs to within
+	// its day and the name of that group on the axis — the sitting day, or the
+	// agenda item when sorting by topic; in a list that lies within a session
+	// the hour, and within an agenda item the time the speech began, where
+	// every speech is a group of its own. data-date is the day, for the marker
+	// on the time period filter and for the date the timeline puts before a
+	// time; data-time is the time the speech began, from which the timeline
+	// takes the time an agenda item began.
+	$itemTime = optvFormatDate($mediaItem["attributes"]["dateStart"], "H:i");
+	if ($timelineUnit === 'speech') {
+		$itemGroup = $itemTime;
+	} elseif ($timelineUnit === 'hour') {
+		$itemGroup = substr($itemTime, 0, 2).':00';
+	} elseif ($timelineUnit === 'topic') {
+		$itemGroup = $mediaItem["attributes"]["title"] ?? '';
+	} else {
+		$itemGroup = $formattedDate;
 	}
 	$mediaItemOptions["classes"] = '';
 	$mediaItemOptions["dataAttrs"] = [
 		"date" => optvFormatDate($mediaItem["attributes"]["dateStart"], "Y-m-d"),
 		"group" => $itemGroup,
 	];
+	if ($timelineUnit === 'topic') {
+		$mediaItemOptions["dataAttrs"]["time"] = $itemTime;
+	}
 }
 
 include 'media-item.php';

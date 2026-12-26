@@ -1,7 +1,7 @@
 /**
  * The Timeline view of a speech result list.
  *
- * The speeches of a result list as stacks of cards along a time axis: time runs from left to right, the speeches of a group fill one column after the other, and the name of the group stands on the axis above its first column. A group is a sitting day or, when the list is sorted by topic, an agenda item; the server names it on every card (data-group, content/components/result-grid-item.php). The cards are the platform's `.resultItem`, as the server rendered them.
+ * The speeches of a result list as stacks of cards along a time axis: time runs from left to right, the speeches of a group fill one column after the other, and the name of the group stands on the axis above its first column. What a group is depends on the list (options.unit): a sitting day or, when the list is sorted by topic, an agenda item, whose name carries the day and the time its first speech began. A list that lies within a session or an agenda item has a smaller unit: its groups are the hours of the sitting or, within an agenda item, the speeches themselves, each a column of its own under the time it began. The name of such a group is a time of day, and the day stands before it at the first group and wherever a new day begins. A time of day has a clock in front of it. The server names the group of a card within its day on the card (data-group, content/components/result-grid-item.php). The cards are the platform's `.resultItem`, as the server rendered them.
  *
  * The band is scrolled sideways (swipe, trackpad, a drag with the mouse, the arrow keys, Home and End) and comes to rest with a column in the middle. It runs across the whole window: at full strength in the column of the page that holds the list, fading towards the edges of that column and faint outside it. Where the list asks for it (options.fisheye, the search results), the column in the middle has its full size — on a wide screen the one before and the one after it too — and the columns beside them are drawn smaller and closer together the further away they are (fx), like a fisheye; everywhere else, and for readers who asked for reduced motion, all columns have one size. At the two ends of the timeline the column that is in the middle elsewhere moves to the edge of the column of the page, so that the band is filled there too. The full size has only one side to go to there, so it reaches further on that side: as many columns as the screen has room for, up to four, have their full size at an end (plateauAt).
  *
@@ -57,10 +57,12 @@
 	 *        loadPage  function (page) returning a Promise of the cards of that page, in the order of the list.
 	 *        onRange   function (from, to), called with the first and the last day (YYYY-MM-DD) the column of the page shows, whenever they change.
 	 *        fisheye   true to draw the columns smaller the further they are from the middle. Without it all columns have their full size.
+	 *        unit      What a group is: "day" (a sitting day, the default), "topic" (an agenda item), "hour" or "speech". The server names the groups to match (data-group); with "speech" every card is a group, whatever its name.
 	 * @return {object} { destroy }
 	 */
 	function create(rootEl, options) {
 		const order = options.order === "desc" ? "desc" : "asc";
+		const unit = ["topic", "hour", "speech"].includes(options.unit) ? options.unit : "day";
 		const listeners = new AbortController();
 		const signal = listeners.signal;
 
@@ -82,7 +84,7 @@
 		const colEls = new Map();
 		const labelEls = new Map();
 
-		const toEntry = el => ({ el, id: el.getAttribute("data-speech-id") || "", group: el.getAttribute("data-group") || "", date: el.getAttribute("data-date") || "", h: 0, w: 0 });
+		const toEntry = el => ({ el, id: el.getAttribute("data-speech-id") || "", group: el.getAttribute("data-group") || "", date: el.getAttribute("data-date") || "", time: el.getAttribute("data-time") || "", h: 0, w: 0 });
 
 		function add(cards) {
 			const fresh = cards.map(toEntry).filter(entry => !known.has(entry.id));
@@ -209,11 +211,14 @@
 			const room = M.max - AXIS - AXIS_GAP - FOOT;
 			const pitch = cardW + GAP;
 
-			// The cards of a group fill one column after the other, each as high as the band allows
+			// The cards of a group fill one column after the other, each as high as the band allows. A group ends with its day; two speeches that began in the same minute are still two groups. An agenda item is named with its day and the time its first speech began; a group named by a time of day gets the day in front where the days change, and at the start
 			const groups = [];
 			let group = null;
 			for (const entry of entries) {
-				if (!group || group.key !== entry.group) { groups.push(group = { key: entry.group, cols: [] }); }
+				if (!group || unit === "speech" || group.key !== entry.group || group.date !== entry.date) {
+					const dated = unit === "topic" || (unit !== "day" && (!group || group.date !== entry.date));
+					groups.push(group = { key: entry.group, date: entry.date, time: entry.time, day: dated ? entry.date.split("-").reverse().join(".") : "", cols: [] });
+				}
 				let col = group.cols[group.cols.length - 1];
 				if (!col || col.h + entry.h > room) { group.cols.push(col = { items: [], h: 0 }); }
 				col.items.push(entry);
@@ -296,7 +301,12 @@
 			const el = document.createElement("div");
 			el.className = "speechTimelineLabel";
 			el.appendChild(document.createElement("i")).className = "speechTimelineTick";
-			el.appendChild(document.createElement("span")).textContent = group.key;
+			const name = el.appendChild(document.createElement("span"));
+			if (unit !== "day") {
+				name.append(group.day ? `${group.day} ` : "");
+				name.appendChild(document.createElement("span")).className = "icon-clock-1";
+			}
+			name.append(unit === "topic" ? [group.time, group.key].filter(Boolean).join(" – ") : group.key);
 			axisEl.appendChild(el);
 			el.labelWidth = el.lastChild.offsetWidth;
 			return el;

@@ -41,6 +41,24 @@ if ($shouldShowHome && !$hasValidSearchCriteria) {
 		$_REQUEST["sort"] = 'date-desc';
 	}
 
+	// What a group of the timeline is: a sitting day ('day') or, when sorting
+	// by topic, an agenda item, named with the time it began ('topic'). A
+	// session and an agenda item lie within a day or two, where the day says
+	// nothing: the speeches of one agenda item each stand at their start time
+	// ('speech'), and those of one session sorted by date are grouped by the
+	// hour ('hour').
+	$timelineScoped = fn ($name) => is_string($_REQUEST[$name] ?? null) && $_REQUEST[$name] !== '';
+	$timelineUnit = 'day';
+	if ($resultView === 'timeline') {
+		if ($timelineScoped("agendaItemID")) {
+			$timelineUnit = 'speech';
+		} elseif ($timelineScoped("sessionID") && strpos($_REQUEST["sort"], 'date') === 0) {
+			$timelineUnit = 'hour';
+		} elseif (strpos($_REQUEST["sort"], 'topic') === 0) {
+			$timelineUnit = 'topic';
+		}
+	}
+
 	// The timeline fetches its further pages as bare cards.
 	$itemsOnly = !empty($_REQUEST["itemsOnly"]);
 
@@ -304,14 +322,15 @@ if ($totalResults != 0) {
 	} elseif ($resultView === 'timeline') {
 		// The cards of the first page; media-timeline.js takes them from here,
 		// places them along the axis and fetches the pages after it. data-order
-		// says which end of the timeline the result list starts at.
+		// says which end of the timeline the result list starts at, data-unit
+		// what a group is ($timelineUnit).
 		$timelinePageSize = $config["display"]["speechesPerPage"];
 		if (isset($_REQUEST["limit"]) && is_numeric($_REQUEST["limit"]) && intval($_REQUEST["limit"]) > 0) {
 			$timelinePageSize = intval($_REQUEST["limit"]);
 		}
 		$timelinePages = min((int)ceil($totalResults / $timelinePageSize), max(1, (int)floor(OPTV_SEARCH_MAX_RESULT_WINDOW / $timelinePageSize)));
 ?>
-	<div class="speechTimeline" data-pages="<?= hAttr($timelinePages) ?>" data-order="<?= substr($_REQUEST["sort"], -4) === 'desc' ? 'desc' : 'asc' ?>" data-label="<?= hAttr(L::viewTimeline()) ?>">
+	<div class="speechTimeline" data-pages="<?= hAttr($timelinePages) ?>" data-order="<?= substr($_REQUEST["sort"], -4) === 'desc' ? 'desc' : 'asc' ?>" data-unit="<?= hAttr($timelineUnit) ?>" data-label="<?= hAttr(L::viewTimeline()) ?>">
 <?php
 	} else {
 ?>
@@ -350,7 +369,8 @@ if ($totalResults != 0) {
 				// The list has a column for the agenda item and the timeline
 				// names it on its axis, so neither gets the dividers.
 			} elseif ($sortFactor == 'topic' && $mediaItem["attributes"]["title"] != $currentAgendaItem) {
-				echo '<div class="sortDivider"><b>'.h($formattedDate).' - '.h($mediaItem["attributes"]["title"]).'</b><span class="icon-down" style="font-size: 0.9em;"></span></div>';
+				// The day and, behind a clock, the time the first speech below the divider began
+				echo '<div class="sortDivider"><b>'.h($formattedDate).' <span class="icon-clock-1" aria-hidden="true"></span>'.h(optvFormatDate($mediaItem["attributes"]["dateStart"], "H:i")).' - '.h($mediaItem["attributes"]["title"]).'</b><span class="icon-down" style="font-size: 0.9em;"></span></div>';
 				$currentAgendaItem = $mediaItem["attributes"]["title"];
 			} elseif ($sortFactor == 'date' && $formattedDate != $currentDate) {
 				//echo '<div class="sortDivider"><b>'.$formattedDate.'</b><span class="icon-down" style="font-size: 0.9em;"></span></div>';

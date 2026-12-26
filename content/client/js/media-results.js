@@ -302,6 +302,7 @@ class MediaResultsManager {
         const query = this.currentQuery;
         this.timeline = OptvMediaTimeline.create(root, {
             order: root.getAttribute('data-order'),
+            unit: root.getAttribute('data-unit'),
             pages: parseInt(root.getAttribute('data-pages'), 10) || 1,
             loadPage: (page) => this.loadTimelinePage(query, page),
             onRange: this.onTimelineRange,
