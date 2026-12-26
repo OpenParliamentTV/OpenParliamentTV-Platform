@@ -20,8 +20,8 @@ body {
 }
 
 body.darkmode {
-    --primary-bg-color: #303139;
-    --secondary-bg-color: #36373f;
+    --primary-bg-color: #36373f;
+    --secondary-bg-color: #303139;
     --semi-transparent-bg-color: rgba(47, 50, 58, .8); 
     --primary-fg-color: #efefef; /* Texts Borders etc. */
     --secondary-fg-color: #f3f4f5; /* Secondary Texts, Borders, Editable Panels etc. */
@@ -36,8 +36,8 @@ body.darkmode {
     --border-color: #676970;
     --shadow-color: #1E1E1E;
     --custom-select-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23FFFFFF' class='bi bi-chevron-down' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
-    --custom-checkbox-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8'%3e%3cpath fill='%23303139' d='M6.564.75l-3.59 3.612-1.538-1.55L0 4.26l2.974 2.99L8 2.193z'/%3e%3c/svg%3e");
-    --transparent-loading-bg: rgba(54, 55, 63, .8);
+    --custom-checkbox-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8'%3e%3cpath fill='%2336373f' d='M6.564.75l-3.59 3.612-1.538-1.55L0 4.26l2.974 2.99L8 2.193z'/%3e%3c/svg%3e");
+    --transparent-loading-bg: rgba(47, 49, 57, .8);
 }
 
 @font-face {
