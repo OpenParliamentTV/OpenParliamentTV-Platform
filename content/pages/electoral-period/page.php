@@ -11,7 +11,7 @@ $flatDataArray = flattenEntityJSON($apiResult["data"]);
 				<div class="row align-items-center">
 					<div class="col flex-grow-0 d-none d-sm-block detailsThumbnailContainer">
 						<div class="rounded-circle">
-							<span class="icon-check" style="position: absolute;top: 50%;left: 50%;font-size: 70px;transform: translateX(-50%) translateY(-50%);"></span>
+							<span class="typeIcon" data-type="electoralPeriod"></span>
 						</div>
 					</div>
 					<div class="col">
@@ -37,10 +37,10 @@ $flatDataArray = flattenEntityJSON($apiResult["data"]);
 		<div class="col-12">
 			<ul class="nav nav-tabs modern-tabs" role="tablist">
 				<li class="nav-item">
-					<a class="nav-link active" id="media-tab" data-bs-toggle="tab" data-bs-target="#media" role="tab" aria-controls="media" aria-selected="true"><span class="icon-hypervideo"></span><span class="nav-item-label"><?= L::relatedMedia() ?></span></a>
+					<a class="nav-link active" id="media-tab" data-bs-toggle="tab" data-bs-target="#media" role="tab" aria-controls="media" aria-selected="true"><span class="icon-type-speech"></span><span class="nav-item-label"><?= L::relatedMedia() ?></span></a>
 				</li>
 				<li class="nav-item">
-					<a class="nav-link" id="sessions-tab" data-bs-toggle="tab" data-bs-target="#sessions" role="tab" aria-controls="sessions" aria-selected="false"><span class="icon-group"></span><span class="nav-item-label"><?= L::sessions() ?></span></a>
+					<a class="nav-link" id="sessions-tab" data-bs-toggle="tab" data-bs-target="#sessions" role="tab" aria-controls="sessions" aria-selected="false"><span class="icon-type-session"></span><span class="nav-item-label"><?= L::sessions() ?></span></a>
 				</li>
 				<?php if (!empty($config["allow"]["statistics"])) { ?>
 				<li class="nav-item">

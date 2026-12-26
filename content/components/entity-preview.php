@@ -20,10 +20,8 @@ if ($entity["data"]["type"] == "organisation") {
 							<div class="rounded-circle" style="top: 1px;">
 								<?php if ($entity["data"]["attributes"]["thumbnailURI"]) { ?>
 									<img src="<?= hAttr($entity["data"]["attributes"]["thumbnailURI"]) ?>" alt="..." style="position: absolute; object-fit: <?= hAttr($typeImageFit) ?>; object-position: <?= hAttr($typeImagePosition) ?>;"/>
-								<?php } else if ($entity["data"]["type"] == "person" || $entity["data"]["type"] == "document") { ?>
-									<span class="icon-type-<?= hAttr($entity["data"]["type"]) ?>" style="position: absolute;top: 47%;left: 50%;font-size: 28px;transform: translateX(-50%) translateY(-50%);"></span>
-								<?php } else if ($entity["data"]["type"] == "organisation" || $entity["data"]["type"] == "term") { ?>
-									<span class="icon-type-<?= hAttr($entity["data"]["type"]) ?>" style="position: absolute;top: 50%;left: 50%;font-size: 28px;transform: translateX(-50%) translateY(-50%);"></span>
+								<?php } else { ?>
+									<span class="typeIcon" data-type="<?= hAttr($entity["data"]["type"]) ?>"></span>
 								<?php } ?>
 							</div>
 						</a>

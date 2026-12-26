@@ -261,11 +261,11 @@
 		}
 		
 		// Helper function for formatting thumbnails
-		function formatThumbnail(value, row, idField, type, iconClass) {
+		function formatThumbnail(value, row, idField, type) {
 			const thumbnail = '<div class="thumbnailContainer"><div class="rounded-circle">' + 
 				(value ? 
 					'<img src="' + value + '" alt="..."/>' : 
-					`<span class="${iconClass}" style="position: absolute;top: 48%;left: 50%;font-size: 20px;transform: translateX(-50%) translateY(-50%);"></span>`
+					`<span class="typeIcon" data-type="${type}"></span>`
 				) + 
 				'</div></div>';
 			
@@ -305,7 +305,7 @@
 					sortable: false,
 					class: "minWidthColumn thumbnailColumn-person",
 					formatter: function(value, row) {
-						return formatThumbnail(value, row, 'PersonID', 'person', 'icon-type-person');
+						return formatThumbnail(value, row, 'PersonID', 'person');
 					}
 				},
 				{
@@ -394,7 +394,7 @@
 					sortable: false,
 					class: "minWidthColumn thumbnailColumn-organisation",
 					formatter: function(value, row) {
-						return formatThumbnail(value, row, 'OrganisationID', 'organisation', 'icon-type-organisation');
+						return formatThumbnail(value, row, 'OrganisationID', 'organisation');
 					}
 				},
 				{
@@ -461,7 +461,7 @@
 					sortable: false,
 					class: "minWidthColumn thumbnailColumn-document",
 					formatter: function(value, row) {
-						return formatThumbnail(value, row, 'DocumentID', 'document', 'icon-type-document');
+						return formatThumbnail(value, row, 'DocumentID', 'document');
 					}
 				},
 				{
@@ -532,7 +532,7 @@
 					sortable: false,
 					class: "minWidthColumn thumbnailColumn-term",
 					formatter: function(value, row) {
-						return formatThumbnail(value, row, 'TermID', 'term', 'icon-type-term');
+						return formatThumbnail(value, row, 'TermID', 'term');
 					}
 				},
 				{

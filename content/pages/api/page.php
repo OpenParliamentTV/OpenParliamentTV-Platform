@@ -51,7 +51,7 @@ $openapiURL = $config["dir"]["root"] . "/api/openapi.yaml";
 				<div class="tab-pane fade bg-white show active" id="search" role="tabpanel" aria-labelledby="search-tab">
 					<ul class="nav nav-tabs" role="tablist">
 						<li class="nav-item">
-							<a class="nav-link active" id="media-tab" data-bs-toggle="tab" data-bs-target="#media" role="tab" aria-controls="media" aria-selected="true"><span class="nav-item-label"><span class="icon-hypervideo me-1"></span> <?= L::speeches(); ?></span></a>
+							<a class="nav-link active" id="media-tab" data-bs-toggle="tab" data-bs-target="#media" role="tab" aria-controls="media" aria-selected="true"><span class="nav-item-label"><span class="icon-type-speech me-1"></span> <?= L::speeches(); ?></span></a>
 						</li>
 						<li class="nav-item">
 							<a class="nav-link" id="people-tab" data-bs-toggle="tab" data-bs-target="#people" role="tab" aria-controls="people" aria-selected="true"><span class="nav-item-label"><span class="icon-type-person"></span> <?= L::personPlural(); ?></span></a>
@@ -597,7 +597,7 @@ $openapiURL = $config["dir"]["root"] . "/api/openapi.yaml";
 					  <a target="_blank" href="<?= $config["dir"]["root"] ?>/person/Q567"><?= $config["dir"]["root"] ?>/person/Q567</a><br>
 					  <a target="_blank" href="<?= $config["dir"]["root"] ?>/api/v1/person/Q567"><?= $config["dir"]["root"] ?>/api/v1/person/Q567</a></div>
 					<hr>
-					<h3><span class="icon-hypervideo me-1"></span> GET <?= L::speech(); ?></h3>
+					<h3><span class="icon-type-speech me-1"></span> GET <?= L::speech(); ?></h3>
 					<p class="mb-2"><b>Media IDs</b> contain info about the parliament, electoral period and session. You should however not try to guess those IDs (eg. based on the order of speeches). This might work in some cases, it will not in many others.</p>
 					<div><b>Endpoint</b>: <code>/api/v1/media/ID</code></div>
 					<div class="mb-2"><b><?= L::example(); ?></b>: <?= L::speech(); ?></div>
@@ -661,7 +661,7 @@ $openapiURL = $config["dir"]["root"] . "/api/openapi.yaml";
 						<div class="apiResultContainer"></div>
 					</div>
 					<hr>
-					<h3><span class="icon-check"></span> GET <?= L::electoralPeriod(); ?></h3>
+					<h3><span class="icon-type-electoral-period"></span> GET <?= L::electoralPeriod(); ?></h3>
 					<p class="mb-2"><b><?= L::electoralPeriod(); ?> IDs</b> can safely be referenced by the parliament shortcode plus the respective number. </p>
 					<div><b>Endpoint</b>: <code>/api/v1/electoralPeriod/ID</code></div>
 					<div class="mb-2"><b><?= L::example(); ?></b>: <?= L::electoralPeriod(); ?> 19 of the German Bundestag (ID: "DE-019")</div>
@@ -674,7 +674,7 @@ $openapiURL = $config["dir"]["root"] . "/api/openapi.yaml";
 						<div class="apiResultContainer"></div>
 					</div>
 					<hr>
-					<h3><span class="icon-group"></span> GET <?= L::session(); ?></h3>
+					<h3><span class="icon-type-session"></span> GET <?= L::session(); ?></h3>
 					<p class="mb-2"><b><?= L::session(); ?> IDs</b> can safely be referenced by the parliament shortcode plus the respective numbers. </p>
 					<div><b>Endpoint</b>: <code>/api/v1/session/ID</code></div>
 					<div class="mb-2"><b><?= L::example(); ?></b>: <?= L::session(); ?> 61 in <?= L::electoralPeriod(); ?> 19 of the German Bundestag (ID: "DE-0190061")</div>
@@ -687,7 +687,7 @@ $openapiURL = $config["dir"]["root"] . "/api/openapi.yaml";
 						<div class="apiResultContainer"></div>
 					</div>
 					<hr>
-					<h3><span class="icon-list-numbered"></span> GET <?= L::agendaItem(); ?></h3>
+					<h3><span class="icon-type-agenda-item"></span> GET <?= L::agendaItem(); ?></h3>
 					<p class="mb-2"><b><?= L::agendaItem(); ?> IDs</b> are built of the parliament shortcode and an incremental ID. You should not try to guess those IDs (eg. based on the order of agenda items). This might work in some cases, it will not in many others.</p>
 					<div><b>Endpoint</b>: <code>/api/v1/agendaItem/ID</code></div>
 					<div class="mb-2"><b><?= L::example(); ?></b>: <?= L::agendaItem(); ?> "Gesetzliche Rentenversicherung" in <?= L::session(); ?> 61 in <?= L::electoralPeriod(); ?> 19 of the German Bundestag (ID: "DE-454")</div>
@@ -703,7 +703,7 @@ $openapiURL = $config["dir"]["root"] . "/api/openapi.yaml";
 				<div class="tab-pane fade bg-white" id="formats" role="tabpanel" aria-labelledby="formats-tab">
 						<h3 class="fw-bolder">IIIF (International Image Interoperability Framework)</h3>
 						<div class="alert alert-info"><b>IIIF</b> (International Image Interoperability Framework, <a href="https://iiif.io/api/presentation/3.0/" target="_blank">Presentation API 3.0</a>) describes speeches and sessions as Manifests and Collections that open directly in viewers like <a href="https://projectmirador.org/" target="_blank">Mirador</a> or <a href="https://universalviewer.io/" target="_blank">Universal Viewer</a>. Resources are served as JSON-LD (<code>application/ld+json</code>), CORS-enabled.</div>
-						<h4><span class="icon-hypervideo me-1"></span> IIIF Manifest - <?= L::speech(); ?></h4>
+						<h4><span class="icon-type-speech me-1"></span> IIIF Manifest - <?= L::speech(); ?></h4>
 						<p class="mb-2">IIIF Presentation 3.0 Manifest for a single speech (video, transcript annotations, named-entity annotations with time codes). Request via the <code>format=iiif</code> query parameter (or an <code>Accept: application/ld+json</code> header) on the media endpoint.</p>
 						<div><b>Endpoint</b>: <code>/api/v1/media/ID?format=iiif</code></div>
 						<div class="apiExampleContainer">
@@ -714,7 +714,7 @@ $openapiURL = $config["dir"]["root"] . "/api/openapi.yaml";
 							</div>
 						</div>
 						<hr>
-						<h4><span class="icon-group"></span> IIIF Manifest - <?= L::session(); ?></h4>
+						<h4><span class="icon-type-session"></span> IIIF Manifest - <?= L::session(); ?></h4>
 						<p class="mb-2">IIIF Manifest for a whole session: one Canvas per public speech, grouped into Ranges by agenda item.</p>
 						<div><b>Endpoint</b>: <code>/api/v1/session/ID?format=iiif</code></div>
 						<div class="apiExampleContainer">

@@ -86,7 +86,7 @@ foreach (($entityOptions['dataAttrs'] ?? []) as $dataName => $dataValue) {
 					<?php if (!empty($entityNode['thumbnailURI'])): ?>
 					<img src="<?= hAttr($entityNode['thumbnailURI']) ?>" alt=""/>
 					<?php else: ?>
-					<span class="icon-type-<?= hAttr($entityType) ?>"></span>
+					<span class="typeIcon" data-type="<?= hAttr($entityType) ?>"></span>
 					<?php endif; ?>
 				</div>
 			</div>

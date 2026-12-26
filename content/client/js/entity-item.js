@@ -104,7 +104,8 @@
 				circle.appendChild(img);
 			} else {
 				const icon = document.createElement('span');
-				icon.className = 'icon-type-' + type;
+				icon.className = 'typeIcon';
+				icon.setAttribute('data-type', type);
 				circle.appendChild(icon);
 			}
 			thumbnail.appendChild(circle);

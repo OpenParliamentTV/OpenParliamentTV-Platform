@@ -484,10 +484,6 @@ body.darkmode .frametrail-body[data-frametrail-theme="openparliamenttv"] {
 		height: 52px !important;
 		flex-basis: 52px !important;
 	}
-	/* fallback type icons are set to 28px inline alongside the 70x70 box */
-	.detailsThumbnailContainer .rounded-circle > [class^="icon-"] {
-		font-size: 18px !important;
-	}
 }
 @media (min-width:992px) {
     .areaLeftContainer[data-size="large"], .areaLeftContainer.hiddenTabs[data-size="large"] {
@@ -662,16 +658,28 @@ body.darkmode .layoutArea .contentViewContainer .contentViewContents .customhtml
 	text-shadow: none !important;
 }
 
-.resourceThumb.person .resourceOverlay .resourceIcon .icon-doc-text::before {
-	content: '\e8bd';
+/* An entity without a picture shows the full version of its type's icon (the
+   same drawings as .typeIcon in style.css). FrameTrail puts a picture into the
+   thumb's inline style, which is how the two cases are told apart. */
+.resourceThumb.person:not([style*="background-image"]),
+.resourceThumb.organisation:not([style*="background-image"]),
+.resourceThumb.document:not([style*="background-image"]),
+.resourceThumb.term:not([style*="background-image"]) {
+	background-position: center !important;
+	background-size: 100% 100% !important;
+	background-repeat: no-repeat;
 }
 
-.resourceThumb.organisation .resourceOverlay .resourceIcon .icon-doc-text::before {
-	content: '\f19c';
-}
+.resourceThumb.person:not([style*="background-image"]) { background-image: url("../../../client/images/types/person.svg"); }
+.resourceThumb.organisation:not([style*="background-image"]) { background-image: url("../../../client/images/types/organisation.svg"); }
+.resourceThumb.document:not([style*="background-image"]) { background-image: url("../../../client/images/types/document.svg"); }
+.resourceThumb.term:not([style*="background-image"]) { background-image: url("../../../client/images/types/term.svg"); }
 
-.resourceThumb.term .resourceOverlay .resourceIcon .icon-doc-text::before {
-	content: '\e8b4';
+.resourceThumb.person .resourceOverlay,
+.resourceThumb.organisation .resourceOverlay,
+.resourceThumb.document .resourceOverlay,
+.resourceThumb.term .resourceOverlay {
+	display: none;
 }
 
 .resourceThumb[style*="background-image"] .resourceOverlay {

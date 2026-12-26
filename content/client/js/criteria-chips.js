@@ -121,7 +121,7 @@ window.CriteriaChips = (function ($) {
 			case "q":               return "icon-search";
 			case "faction":         return "icon-group";
 			case "parliament":      return "icon-bank";
-			case "electoralPeriod": return "icon-calendar";
+			case "electoralPeriod": return "icon-type-electoral-period";
 			default:                return ""; // free-text term: no icon (matches filterbar)
 		}
 	}

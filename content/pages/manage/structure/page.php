@@ -9,13 +9,13 @@
                 <div class="col-12">
 					<ul class="nav nav-tabs" role="tablist">
                         <li class="nav-item">
-                            <a class="nav-link active" id="electoralPeriods-tab" data-bs-toggle="tab" data-bs-target="#electoralPeriods" role="tab" aria-controls="electoralPeriods" aria-selected="true"><span class="icon-check me-2"></span><?= L::electoralPeriods(); ?></a>
+                            <a class="nav-link active" id="electoralPeriods-tab" data-bs-toggle="tab" data-bs-target="#electoralPeriods" role="tab" aria-controls="electoralPeriods" aria-selected="true"><span class="icon-type-electoral-period me-2"></span><?= L::electoralPeriods(); ?></a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" id="sessions-tab" data-bs-toggle="tab" data-bs-target="#sessions" role="tab" aria-controls="sessions" aria-selected="false"><span class="icon-group me-2"></span><?= L::sessions(); ?></a>
+                            <a class="nav-link" id="sessions-tab" data-bs-toggle="tab" data-bs-target="#sessions" role="tab" aria-controls="sessions" aria-selected="false"><span class="icon-type-session me-2"></span><?= L::sessions(); ?></a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" id="agendaItems-tab" data-bs-toggle="tab" data-bs-target="#agendaItems" role="tab" aria-controls="agendaItems" aria-selected="false"><span class="icon-list-numbered me-2"></span><?= L::agendaItems(); ?></a>
+                            <a class="nav-link" id="agendaItems-tab" data-bs-toggle="tab" data-bs-target="#agendaItems" role="tab" aria-controls="agendaItems" aria-selected="false"><span class="icon-type-agenda-item me-2"></span><?= L::agendaItems(); ?></a>
                         </li>
                     </ul>
                     <div class="tab-content">

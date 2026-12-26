@@ -14,7 +14,7 @@ $flatDataArray = flattenEntityJSON($apiResult["data"]);
 							<?php if ($apiResult["data"]["attributes"]["thumbnailURI"]) { ?>
 								<img src="<?= hAttr($apiResult["data"]["attributes"]["thumbnailURI"]) ?>" alt="<?= hAttr($apiResult["data"]["attributes"]["label"]) ?>" style="position: absolute;">
 							<?php } else { ?>
-								<span class="icon-type-person" style="position: absolute;top: 48%;left: 50%;font-size: 50px;transform: translateX(-50%) translateY(-50%);"></span>
+								<span class="typeIcon" data-type="person"></span>
 							<?php } ?>
 						</div>
 						<?php if ($apiResult["data"]["attributes"]["thumbnailURI"]) { ?>
@@ -61,11 +61,11 @@ $flatDataArray = flattenEntityJSON($apiResult["data"]);
 		<div class="col-12">
 			<ul class="nav nav-tabs modern-tabs" role="tablist">
 				<li class="nav-item">
-					<a class="nav-link active" id="media-tab" data-bs-toggle="tab" data-bs-target="#media" role="tab" aria-controls="media" aria-selected="true"><span class="icon-hypervideo"></span><span class="nav-item-label"><?= L::speeches() ?></span></a>
+					<a class="nav-link active" id="media-tab" data-bs-toggle="tab" data-bs-target="#media" role="tab" aria-controls="media" aria-selected="true"><span class="icon-type-speech"></span><span class="nav-item-label"><?= L::speeches() ?></span></a>
 				</li>
 				<?php if ($apiResult["data"]["attributes"]["type"] == "memberOfParliament") { ?>
 					<li class="nav-item">
-						<a class="nav-link" id="interventions-tab" data-bs-toggle="tab" data-bs-target="#interventions" role="tab" aria-controls="interventions" aria-selected="true"><span class="icon-hypervideo"></span><span class="nav-item-label"><?= L::interjections() ?></span></a>
+						<a class="nav-link" id="interventions-tab" data-bs-toggle="tab" data-bs-target="#interventions" role="tab" aria-controls="interventions" aria-selected="true"><span class="icon-type-speech"></span><span class="nav-item-label"><?= L::interjections() ?></span></a>
 					</li>
 				<?php } ?>
 				<?php if ($config["display"]["ner"]) { ?>

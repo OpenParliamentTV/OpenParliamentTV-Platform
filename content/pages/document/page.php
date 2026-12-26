@@ -14,7 +14,7 @@ $flatDataArray = flattenEntityJSON($apiResult["data"]);
 							<?php if ($apiResult["data"]["attributes"]["thumbnailURI"]) { ?>
 								<img src="<?= hAttr($apiResult["data"]["attributes"]["thumbnailURI"]) ?>" alt="<?= hAttr($apiResult["data"]["attributes"]["label"]) ?>" style="position: absolute;height: 100%;object-fit: cover;">
 							<?php } else { ?>
-								<span class="icon-type-document" style="position: absolute;top: 48%;left: 50%;font-size: 50px;transform: translateX(-50%) translateY(-50%);"></span>
+								<span class="typeIcon" data-type="document"></span>
 							<?php } ?>
 						</div>
 						<?php if ($apiResult["data"]["attributes"]["thumbnailURI"]) { ?>
@@ -65,7 +65,7 @@ $flatDataArray = flattenEntityJSON($apiResult["data"]);
 			<ul class="nav nav-tabs modern-tabs" role="tablist">
 				<?php if ($apiResult["data"]["attributes"]["type"] == "officialDocument") { ?>
 					<li class="nav-item">
-						<a class="nav-link active" id="media-tab" data-bs-toggle="tab" data-bs-target="#media" role="tab" aria-controls="media" aria-selected="true"><span class="icon-hypervideo"></span><span class="nav-item-label"><?= L::relatedMedia() ?></span></a>
+						<a class="nav-link active" id="media-tab" data-bs-toggle="tab" data-bs-target="#media" role="tab" aria-controls="media" aria-selected="true"><span class="icon-type-speech"></span><span class="nav-item-label"><?= L::relatedMedia() ?></span></a>
 					</li>
 				<?php } ?>
 				<?php if ($apiResult["data"]["attributes"]["type"] == "legalDocument" && $config["display"]["ner"]) { ?>

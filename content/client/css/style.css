@@ -1157,13 +1157,6 @@ body.darkmode .detailsHeader .btn:focus img {
     border-bottom-color: var(--border-color);
 }
 
-.nav-tabs .nav-link .icon-hypervideo {
-    margin-right: 4px;
-    font-size: 0.9em;
-    top: -1px;
-    position: relative;
-}
-
 .nav-tabs.transparent .nav-link.active {
     background: transparent;
     border-bottom-color: var(--secondary-bg-color);
@@ -2281,25 +2274,26 @@ body.darkmode table .rounded-circle {
     /*background-color: #303139;*/
 }
 
-.detailsHeader .rounded-circle > [class^="icon-"],
-.entityItem .rounded-circle > [class^="icon-"],
-.entityPreview .rounded-circle > [class^="icon-"],
-table .rounded-circle > [class^="icon-"] {
-    color: #535263;
+/* A round thumbnail without a picture shows the full version of its type's icon:
+   <span class="typeIcon" data-type="…">. The drawing fills the circle and carries
+   its own padding (images/types/), so it has the same proportion at every size.
+   An icon in a line of text is the glyph instead (icon-type-*). */
+.typeIcon {
+    position: absolute;
+    inset: 0;
+    background: center / 100% 100% no-repeat;
 }
 
-/* The entity card centres its fallback icon from here rather than from an inline
-   style on every emitter, which is what the markup it replaces did — and the two
-   copies of that inline style had already drifted apart (48% vs 50%, 28px vs
-   18px). Scoped to .entityItem: the other three ancestors above still position
-   their icons themselves, at sizes tuned per page. */
-.entityItem .rounded-circle > [class^="icon-"] {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translateX(-50%) translateY(-50%);
-    font-size: 28px;
-}
+.typeIcon[data-type="person"] { background-image: url("../images/types/person.svg"); }
+.typeIcon[data-type="organisation"] { background-image: url("../images/types/organisation.svg"); }
+.typeIcon[data-type="document"] { background-image: url("../images/types/document.svg"); }
+.typeIcon[data-type="term"] { background-image: url("../images/types/term.svg"); }
+.typeIcon[data-type="location"] { background-image: url("../images/types/location.svg"); }
+.typeIcon[data-type="event"] { background-image: url("../images/types/event.svg"); }
+.typeIcon[data-type="speech"] { background-image: url("../images/types/speech.svg"); }
+.typeIcon[data-type="electoralPeriod"] { background-image: url("../images/types/electoral-period.svg"); }
+.typeIcon[data-type="session"] { background-image: url("../images/types/session.svg"); }
+.typeIcon[data-type="agendaItem"] { background-image: url("../images/types/agenda-item.svg"); }
 
 .detailsHeader .rounded-circle img,
 .entityItem .rounded-circle img,

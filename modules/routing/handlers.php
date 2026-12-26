@@ -232,17 +232,17 @@ function pageEntityMeta(string $type, array $apiResult): array
             break;
         case 'session':
             $epNum = $rels['electoralPeriod']['data']['attributes']['number'] ?? '';
-            $title = '<span class="icon-group"></span>' . L::session() . ' ' . $attrs['number'] . ' – ' . $epNum . '. ' . L::electoralPeriod() . ' - ' . $attrs['parliamentLabel'];
+            $title = '<span class="icon-type-session"></span>' . L::session() . ' ' . $attrs['number'] . ' – ' . $epNum . '. ' . L::electoralPeriod() . ' - ' . $attrs['parliamentLabel'];
             $description = L::speeches() . ' ' . L::inDER() . ' ' . $attrs['number'] . '. ' . L::session() . ' - ' . $attrs['parliamentLabel'];
             break;
         case 'electoralPeriod':
-            $title = '<span class="icon-check"></span>' . $attrs['number'] . '. ' . L::electoralPeriod() . ' - ' . $attrs['parliamentLabel'];
+            $title = '<span class="icon-type-electoral-period"></span>' . $attrs['number'] . '. ' . L::electoralPeriod() . ' - ' . $attrs['parliamentLabel'];
             $description = L::speeches() . ' ' . L::inDER() . ' ' . $attrs['number'] . '. ' . L::electoralPeriod() . ' - ' . $attrs['parliamentLabel'];
             break;
         case 'agendaItem':
             $epNum = $rels['electoralPeriod']['data']['attributes']['number'] ?? '';
             $sessNum = $rels['session']['data']['attributes']['number'] ?? '';
-            $title = '<span class="icon-list-numbered"></span>' . L::agendaItem() . ': ' . $attrs['title'] . ' - ' . $epNum . '/' . $sessNum . ' - ' . $attrs['parliamentLabel'];
+            $title = '<span class="icon-type-agenda-item"></span>' . L::agendaItem() . ': ' . $attrs['title'] . ' - ' . $epNum . '/' . $sessNum . ' - ' . $attrs['parliamentLabel'];
             $description = L::speeches() . ' ' . L::basedOn() . ': ' . ($attrs['officialTitle'] ?? '') . ' - ' . $attrs['title'];
             break;
     }

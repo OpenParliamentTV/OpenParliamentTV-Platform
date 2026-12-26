@@ -403,7 +403,7 @@ function renderEntitiesSuggestions(inputValue, data) {
 			if (entityData.thumbnailURI) {
 				suggestionItemIcon += '<img src="'+ entityData.thumbnailURI +'" alt="..." />';
 			} else {
-				suggestionItemIcon += '<span class="icon-type-'+ entityData.type +'" style="position: absolute;top: 48%;left: 50%;font-size: 18px;transform: translateX(-50%) translateY(-50%);"></span>';
+				suggestionItemIcon += '<span class="typeIcon" data-type="'+ entityData.type +'"></span>';
 			}
 			suggestionItemIcon += '</div></div>';
 			var suggestionItemLabel = '<span class="suggestionItemLabel">'+ entityData.label +'</span>';
