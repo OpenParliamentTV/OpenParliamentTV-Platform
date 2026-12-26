@@ -88,7 +88,7 @@ if (!isset($page)) {
 					<div id="toggleAutoplayResults" class="navbar-text switch-container <?=$autoplayResultsClass?>">
 						<span class="switch">
 							<span class="slider round"></span>
-						</span><span class="d-none d-md-inline"><?= L::autoplayResults(); ?></span>
+						</span><span class="d-none d-lg-inline"><?= L::autoplayResults(); ?></span>
 					</div>
 				</div>
 			<?php
