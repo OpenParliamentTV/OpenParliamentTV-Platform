@@ -5,7 +5,8 @@
  *
  * Every surface that displays an entity in its reduced form goes through here —
  * the media page's relationships list (via entity-preview-small.php), the
- * statistics panels, the session and electoral-period lists. The client-rendered
+ * statistics panels, the steps to the item before and after on the structural
+ * pages (via structure-item.php). The client-rendered
  * surfaces (search suggestions, the entity-page statistics cards) build the same
  * DOM from content/client/js/entity-item.js; the two files are mirrors and must
  * be changed together.
@@ -28,6 +29,11 @@
  *      score          float   Relative weight, drawn as a proportional bar.
  *      scoreMax       float   What a full bar means (defaults to `score`).
  *      contextLabel   string  Role line, prefixed with the megaphone icon.
+ *      timeLabel      string  A time of day or a span of it, prefixed with the
+ *                             clock icon.
+ *      step           string  'previous' | 'next': the card leads to the item
+ *                             before or after the one on the page. It gets a
+ *                             chevron on that side and centres its avatar.
  *      buttonHtml     string  Ready-built markup for the corner button.
  *      showThumbnail  bool    Render the avatar (default true; a type with no
  *                             image of its own opts out and gets a text card).
@@ -45,7 +51,12 @@ $entityFactionID = $entityNode['faction']['id'] ?? '';
 $entityHref = $entityOptions['href'] ?? ($entityNode['href'] ?? '');
 $entityShowThumbnail = $entityOptions['showThumbnail'] ?? true;
 
+$entityStep = in_array($entityOptions['step'] ?? '', ['previous', 'next'], true) ? $entityOptions['step'] : '';
+
 $entityClasses = 'entityItem ' . ($entityOptions['classes'] ?? 'col');
+if ($entityStep !== '') {
+    $entityClasses .= ' entityStep entityStep' . ucfirst($entityStep);
+}
 
 // The container carries the faction colour the same way the speech card does:
 // .partyIndicator[data-faction] rules are generated per faction in head.php, and
@@ -80,6 +91,9 @@ foreach (($entityOptions['dataAttrs'] ?? []) as $dataName => $dataValue) {
 } ?>>
 	<div class="<?= hAttr($entityContainerClasses) ?>" data-faction="<?= hAttr($entityFactionID) ?>">
 		<a href="<?= hAttr($entityHref) ?>">
+			<?php if ($entityStep === 'previous'): ?>
+			<span class="entityStepIcon icon-left-open-big" aria-hidden="true"></span>
+			<?php endif; ?>
 			<?php if ($entityShowThumbnail): ?>
 			<div class="thumbnailContainer">
 				<div class="rounded-circle">
@@ -111,6 +125,9 @@ foreach (($entityOptions['dataAttrs'] ?? []) as $dataName => $dataValue) {
 				<?php if (!empty($entityOptions['contextLabel'])): ?>
 				<div class="entityContext"><span class="icon-megaphone"></span><?= h($entityOptions['contextLabel']) ?></div>
 				<?php endif; ?>
+				<?php if (!empty($entityOptions['timeLabel'])): ?>
+				<div class="entityTime"><span class="icon-clock-1" aria-hidden="true"></span><?= h($entityOptions['timeLabel']) ?></div>
+				<?php endif; ?>
 				<?php if (isset($entityOptions['count']) && $entityOptions['count'] > 0): ?>
 				<div class="entityCount"<?php if (!empty($entityOptions['countLabel'])) {
 					echo ' title="'.hAttr($entityOptions['countLabel']).'"';
@@ -120,6 +137,9 @@ foreach (($entityOptions['dataAttrs'] ?? []) as $dataName => $dataValue) {
 				<div class="entityBar"><span style="width: <?= hAttr(round($entityBarPercent, 2)) ?>%;"></span></div>
 				<?php endif; ?>
 			</div>
+			<?php if ($entityStep === 'next'): ?>
+			<span class="entityStepIcon icon-right-open-big" aria-hidden="true"></span>
+			<?php endif; ?>
 		</a>
 		<?php if (!empty($entityOptions['buttonHtml'])) {
 			echo $entityOptions['buttonHtml'];

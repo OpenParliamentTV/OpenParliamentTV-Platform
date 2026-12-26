@@ -2,7 +2,18 @@
 <?php $this->layout('layout/default') ?>
 <?php
 require_once(__DIR__ . '/../../../modules/utilities/entities.php');
+require_once(__DIR__ . '/../../../modules/utilities/structure-labels.php');
 $flatDataArray = flattenEntityJSON($apiResult["data"]);
+
+// The session as a structure node, for the name and the times in the header.
+$sessionNode = [
+	"type" => "session",
+	"number" => $apiResult["data"]["attributes"]["number"],
+	"dateStart" => $apiResult["data"]["attributes"]["dateStart"],
+	"dateEnd" => $apiResult["data"]["attributes"]["dateEnd"],
+];
+$sessionElectoralPeriod = $apiResult["data"]["relationships"]["electoralPeriod"]["data"];
+$sessionAgendaItems = $structure["agendaItems"] ?? [];
 ?>
 <main class="container-fluid subpage">
 	<div class="detailsHeader">
@@ -15,19 +26,35 @@ $flatDataArray = flattenEntityJSON($apiResult["data"]);
 						</div>
 					</div>
 					<div class="col">
-						<div><?= h($apiResult["data"]["attributes"]["parliamentLabel"]) ?></div>
-						<div><a href="../electoralPeriod/<?= hAttr($apiResult["data"]["relationships"]["electoralPeriod"]["data"]["id"]) ?>"><?= h($apiResult["data"]["relationships"]["electoralPeriod"]["data"]["attributes"]["number"]) ?>. <?= L::electoralPeriod() ?></a></div>
-						<h2 class="mt-2"><?= L::session() ?> <?= h($apiResult["data"]["attributes"]["number"]) ?></h2>
-						<div><?php 
-							$sessionDateStart = $apiResult["data"]["attributes"]["dateStart"];
-							$sessionDateEnd = $apiResult["data"]["attributes"]["dateEnd"];
-							$sameDate = (optvFormatDate($sessionDateStart, "Y-m-d") == optvFormatDate($sessionDateEnd, "Y-m-d"));
-
-							$formattedDateStart = optvFormatDate($sessionDateStart, "d.m.Y G:i");
-							$formattedDateEnd = optvFormatDate($sessionDateEnd, $sameDate ? "G:i" : "d.m.Y G:i");
-							echo h($formattedDateStart." – ".$formattedDateEnd); 
-						?></div>
+						<?php
+						$structurePath = [
+							["label" => $apiResult["data"]["attributes"]["parliamentLabel"]],
+							[
+								"type" => "electoralPeriod",
+								"label" => optvStructureLabel(["type" => "electoralPeriod", "number" => $sessionElectoralPeriod["attributes"]["number"]]),
+								"href" => $config["dir"]["root"]."/electoralPeriod/".$sessionElectoralPeriod["id"],
+							],
+						];
+						include(__DIR__."/../../components/structure-path.php");
+						?>
+						<h2 class="mt-2"><?= h(optvStructureLabel($sessionNode)) ?></h2>
+						<div class="structureWhen"><span><?= h(optvStructureDateLabel($sessionNode)) ?></span><?php if (optvStructureTimeLabel($sessionNode) !== '') { ?><span class="structureTime"><span class="icon-clock-1" aria-hidden="true"></span><?= h(optvStructureTimeLabel($sessionNode)) ?></span><?php } ?></div>
 					</div>
+					<?php if (!empty($structure["previous"]) || !empty($structure["next"])) { ?>
+					<div class="col-12 col-xl-auto structureSteps">
+						<?php
+						// The session before and the one after, as the same card the lists use.
+						foreach (["previous", "next"] as $structureStep) {
+							if (empty($structure[$structureStep])) {
+								continue;
+							}
+							$structureItem = $structure[$structureStep];
+							$structureItemOptions = ["step" => $structureStep, "classes" => ""];
+							include(__DIR__."/../../components/structure-item.php");
+						}
+						?>
+					</div>
+					<?php } ?>
 				</div>
 			</div>
 		</div>
@@ -36,10 +63,10 @@ $flatDataArray = flattenEntityJSON($apiResult["data"]);
 		<div class="col-12">
 			<ul class="nav nav-tabs modern-tabs" role="tablist">
 				<li class="nav-item">
-					<a class="nav-link active" id="media-tab" data-bs-toggle="tab" data-bs-target="#media" role="tab" aria-controls="media" aria-selected="true"><span class="icon-type-speech"></span><span class="nav-item-label"><?= L::relatedMedia() ?></span></a>
+					<a class="nav-link active" id="agendaItems-tab" data-bs-toggle="tab" data-bs-target="#agendaItems" role="tab" aria-controls="agendaItems" aria-selected="true"><span class="icon-type-agenda-item"></span><span class="nav-item-label"><?= L::agendaItems() ?></span><?php if (isset($structure["agendaItemCount"])) { ?><span class="nav-item-count"><?= h(number_format($structure["agendaItemCount"])) ?></span><?php } ?></a>
 				</li>
 				<li class="nav-item">
-					<a class="nav-link" id="agendaItems-tab" data-bs-toggle="tab" data-bs-target="#agendaItems" role="tab" aria-controls="agendaItems" aria-selected="false"><span class="icon-type-agenda-item"></span><span class="nav-item-label"><?= L::agendaItems() ?></span></a>
+					<a class="nav-link" id="media-tab" data-bs-toggle="tab" data-bs-target="#media" role="tab" aria-controls="media" aria-selected="false"><span class="icon-type-speech"></span><span class="nav-item-label"><?= L::relatedMedia() ?></span><?php if (isset($structure["speechCount"])) { ?><span class="nav-item-count"><?= h(number_format($structure["speechCount"])) ?></span><?php } ?></a>
 				</li>
 				<?php if (!empty($config["allow"]["statistics"])) { ?>
 				<li class="nav-item">
@@ -51,34 +78,28 @@ $flatDataArray = flattenEntityJSON($apiResult["data"]);
 				</li>
 			</ul>
 			<div class="tab-content modern-tabs">
-				<div class="tab-pane fade show active" id="media" role="tabpanel" aria-labelledby="media-tab">
+				<div class="tab-pane fade show active" id="agendaItems" role="tabpanel" aria-labelledby="agendaItems-tab">
+					<div class="row">
+						<div class="col-12 col-lg-9">
+							<div class="structureList">
+							<?php
+							// The agenda in the order of the sitting. The page says which session and which day this is, so an item shows neither.
+							foreach ($sessionAgendaItems as $structureItem) {
+								$structureItemOptions = ["showDate" => false];
+								include(__DIR__."/../../components/structure-item-large.php");
+							}
+							?>
+							</div>
+						</div>
+						<aside class="col-12 col-lg-3 structureSidebar"></aside>
+					</div>
+				</div>
+				<div class="tab-pane fade" id="media" role="tabpanel" aria-labelledby="media-tab">
 					<div id="speechListContainer">
 						<div class="resultWrapper"></div>
 						<div class="loadingIndicator">
 							<div class="workingSpinner" style="position: fixed; top: 65%;"></div>
 						</div>
-					</div>
-				</div>
-				<div class="tab-pane fade" id="agendaItems" role="tabpanel" aria-labelledby="agendaItems-tab">
-					<div class="relationshipsList row row-cols-1 row-cols-md-2 row-cols-lg-3">
-					<?php
-					// Agenda items are not platform entities, so they carry no preview node
-					// of their own -- the card is assembled here and drawn by the same
-					// partial everything else uses, with the avatar suppressed.
-					foreach ($apiResult["data"]["relationships"]["agendaItems"]["data"] as $relationshipItem) {
-						$entityItem = [
-							"type" => $relationshipItem["type"],
-							"id" => $relationshipItem["id"],
-							"label" => $relationshipItem["attributes"]["title"],
-							"href" => $config["dir"]["root"]."/".$relationshipItem["type"]."/".$apiResult["data"]["attributes"]["parliament"]."-".$relationshipItem["id"],
-						];
-						$entityItemOptions = [
-							"showThumbnail" => false,
-							"typeLabel" => $relationshipItem["attributes"]["officialTitle"],
-						];
-						include(__DIR__."/../../components/entity-item.php");
-					}
-					?>
 					</div>
 				</div>
 				<?php if (!empty($config["allow"]["statistics"])) { ?>

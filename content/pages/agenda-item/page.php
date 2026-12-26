@@ -2,7 +2,17 @@
 <?php $this->layout('layout/default') ?>
 <?php
 require_once(__DIR__ . '/../../../modules/utilities/entities.php');
+require_once(__DIR__ . '/../../../modules/utilities/structure-labels.php');
 $flatDataArray = flattenEntityJSON($apiResult["data"]);
+
+// The agenda item as a structure node: its times and the number of its speeches come from its speeches.
+$agendaItemNode = $structure["item"] ?? [
+	"type" => "agendaItem",
+	"title" => $apiResult["data"]["attributes"]["title"],
+	"officialTitle" => $apiResult["data"]["attributes"]["officialTitle"],
+];
+$agendaItemSession = $apiResult["data"]["relationships"]["session"]["data"];
+$agendaItemElectoralPeriod = $apiResult["data"]["relationships"]["electoralPeriod"]["data"];
 ?>
 <main class="container-fluid subpage">
 	<div class="detailsHeader">
@@ -15,11 +25,47 @@ $flatDataArray = flattenEntityJSON($apiResult["data"]);
 						</div>
 					</div>
 					<div class="col">
-						<div><?= h($apiResult["data"]["attributes"]["parliamentLabel"]) ?></div>
-						<div><a href="../electoralPeriod/<?= hAttr($apiResult["data"]["relationships"]["electoralPeriod"]["data"]["id"]) ?>"><?= h($apiResult["data"]["relationships"]["electoralPeriod"]["data"]["attributes"]["number"]) ?>. <?= L::electoralPeriod() ?></a> | <a href="../session/<?= hAttr($apiResult["data"]["relationships"]["session"]["data"]["id"]) ?>"><?= L::session() ?>: <?= h($apiResult["data"]["relationships"]["session"]["data"]["attributes"]["number"]) ?></a></div>
-						<div class="mt-2"><?= h($apiResult["data"]["attributes"]["officialTitle"]) ?></div>
-						<h2><?= h($apiResult["data"]["attributes"]["title"]) ?></h2>
+						<?php
+						$structurePath = [
+							["label" => $apiResult["data"]["attributes"]["parliamentLabel"]],
+							[
+								"type" => "electoralPeriod",
+								"label" => optvStructureLabel(["type" => "electoralPeriod", "number" => $agendaItemElectoralPeriod["attributes"]["number"]]),
+								"href" => $config["dir"]["root"]."/electoralPeriod/".$agendaItemElectoralPeriod["id"],
+							],
+							[
+								"type" => "session",
+								"label" => optvStructureLabel(["type" => "session", "number" => $agendaItemSession["attributes"]["number"]]),
+								"href" => $config["dir"]["root"]."/session/".$agendaItemSession["id"],
+							],
+						];
+						include(__DIR__."/../../components/structure-path.php");
+						?>
+						<?php if ($agendaItemNode["officialTitle"] !== $agendaItemNode["title"]) { ?>
+						<div class="mt-2"><?= h($agendaItemNode["officialTitle"]) ?></div>
+						<h2><?= h($agendaItemNode["title"]) ?></h2>
+						<?php } else { ?>
+						<h2 class="mt-2"><?= h($agendaItemNode["title"]) ?></h2>
+						<?php } ?>
+						<?php if (optvStructureDateLabel($agendaItemNode) !== '') { ?>
+						<div class="structureWhen"><span><?= h(optvStructureDateLabel($agendaItemNode)) ?></span><?php if (optvStructureTimeLabel($agendaItemNode) !== '') { ?><span class="structureTime"><span class="icon-clock-1" aria-hidden="true"></span><?= h(optvStructureTimeLabel($agendaItemNode)) ?></span><?php } ?></div>
+						<?php } ?>
 					</div>
+					<?php if (!empty($structure["previous"]) || !empty($structure["next"])) { ?>
+					<div class="col-12 col-xl-auto structureSteps">
+						<?php
+						// The agenda item before and the one after in the session, as the same card the lists use.
+						foreach (["previous", "next"] as $structureStep) {
+							if (empty($structure[$structureStep])) {
+								continue;
+							}
+							$structureItem = $structure[$structureStep];
+							$structureItemOptions = ["step" => $structureStep, "classes" => ""];
+							include(__DIR__."/../../components/structure-item.php");
+						}
+						?>
+					</div>
+					<?php } ?>
 				</div>
 			</div>
 		</div>
@@ -28,7 +74,7 @@ $flatDataArray = flattenEntityJSON($apiResult["data"]);
 		<div class="col-12">
 			<ul class="nav nav-tabs modern-tabs" role="tablist">
 				<li class="nav-item">
-					<a class="nav-link active" id="media-tab" data-bs-toggle="tab" href="#media" role="tab" aria-controls="media" aria-selected="true"><span class="icon-type-speech"></span><span class="nav-item-label"><?= L::relatedMedia() ?></span></a>
+					<a class="nav-link active" id="media-tab" data-bs-toggle="tab" href="#media" role="tab" aria-controls="media" aria-selected="true"><span class="icon-type-speech"></span><span class="nav-item-label"><?= L::relatedMedia() ?></span><?php if (isset($agendaItemNode["speechCount"])) { ?><span class="nav-item-count"><?= h(number_format($agendaItemNode["speechCount"])) ?></span><?php } ?></a>
 				</li>
 				<?php if (!empty($config["allow"]["statistics"])) { ?>
 				<li class="nav-item">

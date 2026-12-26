@@ -73,7 +73,12 @@
 		const type = node.type || '';
 		const factionID = (node.faction && node.faction.id) || '';
 
+		const step = (options.step === 'previous' || options.step === 'next') ? options.step : '';
+
 		wrapper.className = 'entityItem ' + (options.classes !== undefined ? options.classes : 'col');
+		if (step) {
+			wrapper.className += ' entityStep entityStep' + step.charAt(0).toUpperCase() + step.slice(1);
+		}
 		wrapper.setAttribute('data-type', type);
 		wrapper.setAttribute('data-entity-id', node.id || '');
 		Object.entries(options.dataAttrs || {}).forEach(function (entry) {
@@ -91,6 +96,16 @@
 		if (typeof options.onLinkClick === 'function') {
 			link.addEventListener('click', options.onLinkClick);
 		}
+
+		// A card that leads to the item before or after the one on the page
+		// carries a chevron on that side. Mirrors the partial.
+		function stepIcon(glyph) {
+			const icon = document.createElement('span');
+			icon.className = 'entityStepIcon ' + glyph;
+			icon.setAttribute('aria-hidden', 'true');
+			return icon;
+		}
+		if (step === 'previous') link.appendChild(stepIcon('icon-left-open-big'));
 
 		if (options.showThumbnail !== false) {
 			const thumbnail = document.createElement('div');
@@ -170,6 +185,17 @@
 			body.appendChild(context);
 		}
 
+		if (options.timeLabel) {
+			const time = document.createElement('div');
+			time.className = 'entityTime';
+			const icon = document.createElement('span');
+			icon.className = 'icon-clock-1';
+			icon.setAttribute('aria-hidden', 'true');
+			time.appendChild(icon);
+			time.appendChild(document.createTextNode(options.timeLabel));
+			body.appendChild(time);
+		}
+
 		if (options.count > 0) {
 			const count = document.createElement('div');
 			count.className = 'entityCount';
@@ -197,6 +223,7 @@
 		}
 
 		link.appendChild(body);
+		if (step === 'next') link.appendChild(stepIcon('icon-right-open-big'));
 		container.appendChild(link);
 
 		if (options.buttonHtml) {

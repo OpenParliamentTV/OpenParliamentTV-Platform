@@ -429,6 +429,16 @@ h1, h2 {
     margin-bottom: 0.7rem;
 }
 
+/* The second and third level are set in the regular cut, one above the light one of the running text */
+h2, h3 {
+    font-weight: 400;
+}
+
+/* The third level has the size of the text around it */
+h3 {
+    font-size: 1em;
+}
+
 .bg-white {
     background: var(--primary-bg-color) !important;
 }
@@ -983,8 +993,8 @@ table .thumbnailContainer {
 /* ---- The entity card ------------------------------------------------------
    One representation of an entity in its reduced form, wherever entities are
    listed: the media page's relationships list, the statistics panels, the
-   session and electoral-period lists (content/components/entity-item.php), the
-   search suggestions and the entity-page statistics cards
+   steps to the item before and after on the structural pages
+   (content/components/entity-item.php), the search suggestions and the entity-page statistics cards
    (content/client/js/entity-item.js). Everything below is generic — a surface
    opts into an element by emitting it, never by restyling the card.
 
@@ -1075,7 +1085,7 @@ table .thumbnailContainer {
 }
 
 .entityItem .entityContainer .entityType {
-    padding: 0 33px 4px 0;
+    padding: 0 33px 0px 0;
 }
 
 .entityItem .entityContainer .entityTitle {
@@ -1132,6 +1142,247 @@ table .thumbnailContainer {
     margin-right: -5px;
 }
 
+/* ---- Electoral periods, sessions and agenda items ---------------------------
+   The three structural types come in two sizes. The compact one is the entity
+   card above, fed by content/components/structure-item.php: it names an item and
+   says when it took place. The large one (.structureItem,
+   content/components/structure-item-large.php) also says what the item holds;
+   the lists of the structural pages are made of it.
+
+   A time of day stands behind the clock icon in both, as it does on the dividers
+   of the result grid. Links carry the icon of their type and no underline.
+   --------------------------------------------------------------------------- */
+
+.entityItem .entityContainer .entityTime .icon-clock-1,
+.structureTime .icon-clock-1 {
+    opacity: .7;
+}
+
+.entityItem .entityContainer .entityTime .icon-clock-1:before,
+.structureTime .icon-clock-1:before,
+.structurePath a > [class^="icon-"]:before,
+.structureContents > [class^="icon-"]:before {
+    margin-left: 0;
+}
+
+/* A card that leads to the item before or after the one on the page: a chevron
+   on that side, and the avatar centred on the card whatever the number of its
+   lines. */
+.entityItem.entityStep .entityContainer > a:not(.btn) {
+    align-items: center;
+}
+
+.entityItem .entityContainer .entityStepIcon {
+    flex: none;
+    opacity: .7;
+}
+
+.entityItem.entityStepPrevious .entityContainer .entityStepIcon {
+    margin-right: 6px;
+}
+
+.entityItem.entityStepNext .entityContainer .entityStepIcon {
+    margin-left: 6px;
+}
+
+/* The steps of a page stand at the right of its header, side by side */
+.structureSteps {
+    display: flex;
+    gap: 10px;
+}
+
+.structureSteps .entityItem {
+    flex: 0 0 auto;
+    width: 300px;
+    min-width: 0;
+    padding: 0;
+}
+
+/* No corner button here, so the line above the name runs the full width */
+.structureSteps .entityItem .entityContainer .entityType {
+    padding-right: 0;
+}
+
+.structureSteps .entityItem .entityContainer {
+    height: 100%;
+    margin-bottom: 0;
+}
+
+/* The cards of a header have one height. The link fills its card, so that the avatar is centred on the card and not on the lines of its own text. */
+.structureSteps .entityItem .entityContainer > a:not(.btn) {
+    height: 100%;
+}
+
+/* Beside the name of the page the cards are as high as the avatar of the header, and stand as far from its edges */
+@media (min-width: 1200px) {
+    .structureSteps {
+        align-self: stretch;
+    }
+}
+
+.structureSteps .entityItem .entityContainer .entityTitle {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
+@media (max-width: 1199.98px) {
+    .structureSteps {
+        flex-wrap: wrap;
+        margin-top: 15px;
+    }
+
+    .structureSteps .entityItem {
+        flex: 1 1 240px;
+        width: auto;
+    }
+}
+
+/* The way up: every level that has a page is a link with the icon of its type */
+.structurePath {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 6px;
+}
+
+.structurePath a,
+.structurePath > span {
+    white-space: nowrap;
+}
+
+.subpage .structurePath a:not(.btn),
+.subpage .structureItem .structureTitle a:not(.btn) {
+    text-decoration: none;
+}
+
+.structurePathSeparator {
+    opacity: .7;
+}
+
+/* The day and, behind the clock, the time of day */
+.structureWhen {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 10px;
+}
+
+.structureTime {
+    white-space: nowrap;
+}
+
+/* A list of large items, with the month a group of sessions took place in above it */
+.structureList {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.structureGroup {
+    margin: 12px 0 0 0;
+    opacity: .8;
+}
+
+.structureGroup:first-child {
+    margin-top: 0;
+}
+
+/* The whole item is one link: the link of its name is stretched over it, and the
+   frame answers the pointer as the one of the compact card does. The links of a
+   path inside the item lie above that and keep their own targets. */
+.structureItem {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--primary-bg-color);
+    border: 1px solid #aaaaaa;
+    border-radius: 4px;
+}
+
+.structureItem:hover {
+    border-color: var(--primary-fg-color);
+}
+
+.structureItem .structurePath a {
+    position: relative;
+    z-index: 2;
+}
+
+.structureItem .thumbnailContainer {
+    display: block;
+    width: 60px;
+    height: 60px;
+    flex: none;
+}
+
+.structureItem .structureBody {
+    flex: 1;
+    min-width: 0;
+}
+
+/* The name is a heading of the platform's usual size and weight, below the one of the page header */
+.structureItem .structureTitle {
+    margin: 0 0 2px 0;
+    hyphens: auto;
+}
+
+/* What the item holds, cut off after three lines */
+.structureItem .structureContents {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    margin-top: 5px;
+    overflow: hidden;
+}
+
+.structureItem .structureSpeaker {
+    white-space: nowrap;
+}
+
+/* A count: framed like the avatar, as wide as the number and its name need */
+.structureItem .structureStats {
+    display: flex;
+    flex: none;
+    gap: 10px;
+}
+
+.structureItem .structureStat {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 10px 4px 4px;
+    background: var(--secondary-bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+}
+
+.structureItem .structureStat > [class^="icon-"] {
+    font-size: 1.75rem;
+    line-height: 1;
+}
+
+.structureItem .structureStat b,
+.structureItem .structureStat div > span {
+    display: block;
+}
+
+.structureItem .structureStat b {
+    font-weight: bolder;
+}
+
+@media (max-width: 575.98px) {
+    .structureItem {
+        flex-wrap: wrap;
+    }
+
+    .structureItem .structureStats {
+        width: 100%;
+    }
+}
+
 .entityLinksContainer {
     
 }
@@ -1168,6 +1419,12 @@ body.darkmode .detailsHeader .btn:focus img {
 
 .nav-tabs .nav-link.active:not(#data-tab) .nav-item-label {
     display: inline !important;
+}
+
+/* How many items the tab holds, behind its name */
+.nav-tabs .nav-link .nav-item-count {
+    padding-left: 6px;
+    opacity: .75;
 }
 
 .tab-content {
@@ -2259,6 +2516,7 @@ body.darkmode .searchSuggestionContainer .suggestionItem em {
 .detailsHeader .rounded-circle,
 .entityItem .rounded-circle,
 .entityPreview .rounded-circle,
+.structureItem .rounded-circle,
 table .rounded-circle {
     position: relative;
     overflow: hidden;

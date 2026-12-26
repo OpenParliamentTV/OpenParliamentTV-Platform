@@ -162,7 +162,33 @@ function pageEntity(array $routeData, array $params, Engine $plates): void
         'pageBreadcrumbs' => [['label' => $meta['title']]],
         'apiResult' => $apiResult,
         'data' => $apiResult['data'],
+        'structure' => pageEntityStructure($entityType, $apiResult['data']['id']),
     ]);
+}
+
+/**
+ * What stands around an electoral period, a session or an agenda item: its neighbours, what it holds, when it took place.
+ *
+ * The page exists without it: when it cannot be loaded the page shows its header and its speeches, and the failure goes to the log.
+ *
+ * @return array|null Null for every other entity type.
+ */
+function pageEntityStructure(string $entityType, string $id): ?array
+{
+    if (!in_array($entityType, ['electoralPeriod', 'session', 'agendaItem'], true)) {
+        return null;
+    }
+
+    require_once(__DIR__ . '/../entities/structure.php');
+
+    try {
+        $structure = ($entityType . 'GetStructure')($id);
+    } catch (Exception $e) {
+        error_log('pageEntityStructure: ' . $entityType . ' ' . $id . ': ' . $e->getMessage());
+        $structure = null;
+    }
+
+    return $structure ?: [];
 }
 
 /**
