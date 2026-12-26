@@ -245,8 +245,44 @@ function metaImageDrawGlyphCentered($img, $code, $cx, $cy, $fontSize, array $rgb
 }
 
 /**
- * Render a FrameTrail entity-type icon glyph centered in a light circle, used as
- * the thumbnail fallback.
+ * The full version of a type's icon as a GD image (the square it is drawn in),
+ * or null when the type has none.
+ */
+function metaImageTypeIcon($type, array $cfg) {
+    static $loaded = [];
+    if (!array_key_exists($type, $loaded)) {
+        $file = $cfg['typeIcons']['file'][$type] ?? null;
+        $src = ($file !== null) ? @imagecreatefrompng($cfg['typeIcons']['dir'] . '/' . $file) : false;
+        $loaded[$type] = ($src === false) ? null : $src;
+    }
+    return $loaded[$type];
+}
+
+/**
+ * Draw the full version of a type's icon without a circle: its drawing fitted
+ * into a square of $size, the left edge at $x, centred vertically on $cy.
+ */
+function metaImageDrawTypeIcon($img, $type, $x, $cy, $size, array $cfg) {
+    $src = metaImageTypeIcon($type, $cfg);
+    if ($src === null) {
+        return;
+    }
+    $box = $cfg['typeIcons']['box'][$type] ?? [0, 0, 1, 1];
+    $side = imagesx($src);
+    $sx = (int) round($box[0] * $side);
+    $sy = (int) round($box[1] * $side);
+    $sw = (int) round(($box[2] - $box[0]) * $side);
+    $sh = (int) round(($box[3] - $box[1]) * $side);
+    $ratio = min($size / $sw, $size / $sh);
+    $dw = (int) round($sw * $ratio);
+    $dh = (int) round($sh * $ratio);
+    imagealphablending($img, true);
+    imagecopyresampled($img, $src, (int) round($x), (int) round($cy - $dh / 2), $sx, $sy, $dw, $dh, $sw, $sh);
+}
+
+/**
+ * Draw the full version of a type's icon in a light circle, as the web UI shows
+ * it in a round thumbnail without a picture.
  */
 function metaImageDrawIcon($img, $type, $x, $y, $diameter, array $cfg) {
     $cx = $x + $diameter / 2;
@@ -257,49 +293,45 @@ function metaImageDrawIcon($img, $type, $x, $y, $diameter, array $cfg) {
     $bgCol = imagecolorallocate($img, $bg[0], $bg[1], $bg[2]);
     imagefilledellipse($img, (int) $cx, (int) $cy, $diameter, $diameter, $bgCol);
 
-    metaImageDrawGlyphCentered(
-        $img, $cfg['iconCodes'][$type] ?? null, $cx, $cy,
-        (int) round($diameter * 0.5), $cfg['colors']['text'], $cfg['fonts']['icons']
-    );
+    $src = metaImageTypeIcon($type, $cfg);
+    if ($src === null) {
+        return;
+    }
+    $side = imagesx($src);
+    $d = (int) round($diameter * $cfg['typeIcons']['circleScale']);
+    imagealphablending($img, true);
+    imagecopyresampled($img, $src, (int) round($cx - $d / 2), (int) round($cy - $d / 2), 0, 0, $d, $d, $side, $side);
 }
 
 /**
- * Draw the leading play glyph (icon-play) centered at ($cx,$cy), ~title-sized.
- */
-function metaImageDrawPlayIcon($img, $cx, $cy, $size, array $cfg) {
-    metaImageDrawGlyphCentered(
-        $img, $cfg['iconCodes']['play'] ?? null, $cx, $cy,
-        (int) round($size), $cfg['colors']['text'], $cfg['fonts']['icons']
-    );
-}
-
-/**
- * Compute the shared header-band geometry: where the play glyph (left), the
- * thumbnail/icon (right corner) and the text column live. The play glyph and the
- * thumbnail are centred vertically in the band.
+ * Compute the shared header-band geometry: where the type icon (left), the
+ * picture (right corner) and the text column live. Icon and picture are centred
+ * vertically in the band. Without a picture the text column runs to the right
+ * margin.
  *
- * @return array band geometry (keys: top,height,centerY,thumbX,thumbY,thumbD,colX,colW,playCx,playSize)
+ * @return array band geometry (keys: top,height,centerY,thumbX,thumbY,thumbD,colX,colW,iconX,iconSize)
  */
-function metaImageHeaderBand(array $cfg) {
+function metaImageHeaderBand(array $cfg, $withPicture = true) {
     $h  = $cfg['header'];
     $cw = $cfg['canvas']['width'];
     $d  = $h['thumbDiameter'];
     $centerY = $h['bandTop'] + $h['bandHeight'] / 2;
     $thumbX  = $cw - $h['marginX'] - $d;
     $colX    = $h['colX'];
+    $colRight = $withPicture ? $thumbX - $h['colRightGap'] : $cw - $h['marginX'];
     return [
         'top' => $h['bandTop'], 'height' => $h['bandHeight'], 'centerY' => $centerY,
         'thumbX' => $thumbX, 'thumbY' => (int) round($centerY - $d / 2), 'thumbD' => $d,
-        'colX' => $colX, 'colW' => $thumbX - $colX - $h['colRightGap'],
-        'playCx' => $h['marginX'] + $h['playSize'] / 2, 'playSize' => $h['playSize'],
+        'colX' => $colX, 'colW' => $colRight - $colX,
+        'iconX' => $h['marginX'], 'iconSize' => $h['iconSize'],
     ];
 }
 
 /**
- * Draw the leading play glyph centred in the band (left side).
+ * Draw the icon of the card's type centred in the band (left side).
  */
-function metaImageDrawHeaderPlay($img, array $cfg, array $band) {
-    metaImageDrawPlayIcon($img, $band['playCx'], $band['centerY'], $band['playSize'], $cfg);
+function metaImageDrawHeaderIcon($img, $type, array $cfg, array $band) {
+    metaImageDrawTypeIcon($img, $type, $band['iconX'], $band['centerY'], $band['iconSize'], $cfg);
 }
 
 /**
@@ -569,6 +601,16 @@ function metaImageApplyCircleMask($thumb, $diameter) {
 }
 
 /**
+ * The cached picture of an entity, or null when it has none.
+ */
+function metaImageThumbnailPath($type, $id) {
+    $path = (function_exists('optvImageEnsureCached') && (string) $id !== '')
+        ? optvImageEnsureCached($type, $id)
+        : null;
+    return ($path !== null && is_file($path)) ? $path : null;
+}
+
+/**
  * Composite a circular entity thumbnail at ($x,$y) with the given diameter,
  * applying the same per-type fit/position rules as the web UI (see the
  * 'thumbnailFit' map in config.php, mirroring style.css / entity.preview*.php):
@@ -580,11 +622,9 @@ function metaImageApplyCircleMask($thumb, $diameter) {
  * + caches the Wikimedia source on a miss, falling back to a stale/empty result.
  */
 function metaImageDrawThumbnail($img, $type, $id, $x, $y, $diameter, array $cfg) {
-    $path = (function_exists('optvImageEnsureCached') && $id !== '')
-        ? optvImageEnsureCached($type, $id)
-        : null;
+    $path = metaImageThumbnailPath($type, $id);
 
-    if ($path === null || !is_file($path)) {
+    if ($path === null) {
         metaImageDrawIcon($img, $type, $x, $y, $diameter, $cfg);
         return;
     }

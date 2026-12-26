@@ -5,9 +5,10 @@
  * the layout config in config.php. Localized labels use the L:: class (the
  * caller initialises LanguageManager with the configured default language).
  *
- * Layout: a shared "header band" holds a leading play glyph (left), the
- * thumbnail/icon (right corner) and a vertically-centred title block (title +
- * optional subtitle or party badge). Below it: an abstract / type-specific body.
+ * Layout: a shared "header band" holds the icon of the card's type (left), the
+ * picture of an entity that has one (right corner) and a vertically-centred
+ * title block (title + optional subtitle or party badge). Below it: an abstract
+ * / type-specific body.
  * A footer (speech count left, OPTV wordmark right) closes every card. The
  * dynamic positioning lives in render.php's metaImageDrawCenteredTitleBlock().
  */
@@ -36,9 +37,12 @@ function renderEntityImage($type, array $data, array $cfg, $countText = null) {
     $id = (string) ($data['id'] ?? '');
     $img = metaImageBaseCanvas($cfg);
 
-    $band = metaImageHeaderBand($cfg);
-    metaImageDrawHeaderPlay($img, $cfg, $band);
-    metaImageDrawThumbnail($img, $type, $id, $band['thumbX'], $band['thumbY'], $band['thumbD'], $cfg);
+    $hasPicture = metaImageThumbnailPath($type, $id) !== null;
+    $band = metaImageHeaderBand($cfg, $hasPicture);
+    metaImageDrawHeaderIcon($img, $type, $cfg, $band);
+    if ($hasPicture) {
+        metaImageDrawThumbnail($img, $type, $id, $band['thumbX'], $band['thumbY'], $band['thumbD'], $cfg);
+    }
 
     // Persons carry a faction → party badge; other types show their alt label.
     $faction = $data['relationships']['faction']['data'] ?? null;
@@ -80,15 +84,14 @@ function renderEntityImage($type, array $data, array $cfg, $countText = null) {
 
 /**
  * Info card for structural / date-based types without a photo or abstract
- * (session, electoralPeriod, agendaItem): a type glyph + title + subtitle.
+ * (session, electoralPeriod, agendaItem): the type icon + title + subtitle.
  */
 function renderInfoImage($type, $title, $subtitle, array $cfg, $countText = null) {
     $L = $cfg['entity'];
     $img = metaImageBaseCanvas($cfg);
 
-    $band = metaImageHeaderBand($cfg);
-    metaImageDrawHeaderPlay($img, $cfg, $band);
-    metaImageDrawIcon($img, $type, $band['thumbX'], $band['thumbY'], $band['thumbD'], $cfg);
+    $band = metaImageHeaderBand($cfg, false);
+    metaImageDrawHeaderIcon($img, $type, $cfg, $band);
 
     metaImageDrawCenteredTitleBlock($img, $cfg, [
         'bandTop' => $band['top'], 'bandHeight' => $band['height'], 'x' => $band['colX'], 'w' => $band['colW'],
@@ -110,8 +113,8 @@ function renderInfoImage($type, $title, $subtitle, array $cfg, $countText = null
 }
 
 /**
- * media page card (no quote selection): play glyph + speech title in the band,
- * speaker thumbnail in the right corner, speaker name (regular) + party badge
+ * media page card (no quote selection): speech icon + speech title in the band,
+ * the speaker's picture in the right corner, speaker name (regular) + party badge
  * below, and the date in the footer's left slot (where other cards show the
  * speech count).
  *
@@ -121,9 +124,13 @@ function renderMediaImage(array $args, array $cfg) {
     $L = $cfg['media'];
     $img = metaImageBaseCanvas($cfg);
 
-    $band = metaImageHeaderBand($cfg);
-    metaImageDrawHeaderPlay($img, $cfg, $band);
-    metaImageDrawThumbnail($img, 'person', (string) ($args['speakerId'] ?? ''), $band['thumbX'], $band['thumbY'], $band['thumbD'], $cfg);
+    $speakerId = (string) ($args['speakerId'] ?? '');
+    $hasPicture = metaImageThumbnailPath('person', $speakerId) !== null;
+    $band = metaImageHeaderBand($cfg, $hasPicture);
+    metaImageDrawHeaderIcon($img, 'speech', $cfg, $band);
+    if ($hasPicture) {
+        metaImageDrawThumbnail($img, 'person', $speakerId, $band['thumbX'], $band['thumbY'], $band['thumbD'], $cfg);
+    }
 
     // Speech title (big) in the band.
     metaImageDrawCenteredTitleBlock($img, $cfg, [

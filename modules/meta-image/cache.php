@@ -22,10 +22,27 @@ function metaImageCacheDir() {
 }
 
 /**
- * Short content-version hash. Changing any input busts the cached file.
+ * Short content-version hash. Changing any input busts the cached file, and so
+ * does a change to the look of the cards (metaImageDesignVersion()).
  */
 function metaImageVersion(array $parts) {
-    return substr(md5(implode('|', $parts)), 0, 8);
+    return substr(md5(implode('|', $parts) . '|' . metaImageDesignVersion()), 0, 8);
+}
+
+/**
+ * A stamp of the look of the cards: the time of the newest change among the
+ * files that draw them (renderers, layout, fonts, logo, type icons). It is part
+ * of every card's version, so a change to any of them renders every card again.
+ */
+function metaImageDesignVersion() {
+    static $stamp = null;
+    if ($stamp === null) {
+        $stamp = 0;
+        foreach (array_merge(glob(__DIR__ . '/*') ?: [], glob(__DIR__ . '/types/*') ?: []) as $file) {
+            $stamp = max($stamp, (int) @filemtime($file));
+        }
+    }
+    return $stamp;
 }
 
 /**

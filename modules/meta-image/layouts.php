@@ -3,10 +3,11 @@
  * Layout / style configuration for the meta-image renderers (OG / social card
  * images served via content/client/images/meta-image.php).
  *
- * The cards share a "header band": a fixed-height region at the top in which a
- * leading play glyph (left) and the entity thumbnail/icon (right corner) are
- * vertically centred, and the title block (title + optional subtitle or party
- * badge) is vertically centred independently. Below the band comes the abstract,
+ * The cards share a "header band": a fixed-height region at the top in which the
+ * icon of the card's type (left, the full version, without a circle) and the
+ * picture of an entity that has one (right corner) are vertically centred, and
+ * the title block (title + optional subtitle or party badge) is vertically
+ * centred independently. Below the band comes the abstract,
  * and a footer (speech count left, OPTV wordmark right). The dynamic layout maths
  * lives in render.php (metaImageDrawCenteredTitleBlock, metaImageWrapText, …).
  *
@@ -37,8 +38,8 @@ return [
         // Open Sans Regular.
         'primary' => __DIR__ . '/OpenSans-Light.ttf',   // normal text
         'bold'    => __DIR__ . '/OpenSans-Regular.ttf',  // emphasised / headings
-        // The FrameTrail entity icons. WOFF2 can't be rendered by GD; this TTF
-        // (added alongside the woff2) carries the same glyph codepoints.
+        // The icon font, for the magnifier of the search card. WOFF2 can't be
+        // rendered by GD; this TTF carries the same glyph codepoints.
         'icons'   => __DIR__ . '/../../content/client/fonts/FrameTrail_Icons/frametrail-icons.ttf',
     ],
 
@@ -50,20 +51,37 @@ return [
         'compactWhitePath' => __DIR__ . '/../../content/client/images/optv-mark-compact-white.png',
     ],
 
-    // FrameTrail icon glyph codepoints (hex), mirroring the icon-type-* CSS
-    // classes in content/client/css/frametrail-icons.css.
+    // Icon font glyph codepoints (hex), as in content/client/css/frametrail-icons.css.
     'iconCodes' => [
-        'person'       => 'e8bd',
-        'organisation' => 'f19c',
-        'term'         => 'e8b4',
-        'document'     => 'f0f6',
-        'search'       => 'e801', // icon-search (magnifier)
-        'play'         => 'e84c', // icon-play (leading indicator, left side)
-        // Structural / date-based types (no photo) reuse the glyphs the web UI
-        // uses for them (pageEntityMeta in modules/routing/handlers.php).
-        'session'         => 'e8bb', // icon-group
-        'electoralPeriod' => 'e870', // icon-check
-        'agendaItem'      => 'f0cb', // icon-list-numbered
+        'search' => 'e801', // icon-search (magnifier)
+    ],
+
+    // The full versions of the type icons, the drawings of
+    // content/client/images/types/ as PNG. Each file is the square the icon is
+    // drawn in; 'box' is the part of it the drawing takes (left, top, right,
+    // bottom, as shares of the square), which is what a card places and scales.
+    // In a round thumbnail the whole square is shown at 'circleScale', the
+    // padding the web UI gives it there.
+    'typeIcons' => [
+        'dir'  => __DIR__ . '/types',
+        'file' => [
+            'person' => 'person.png', 'organisation' => 'organisation.png', 'document' => 'document.png', 'term' => 'term.png',
+            'location' => 'location.png', 'event' => 'event.png', 'speech' => 'speech.png',
+            'electoralPeriod' => 'electoral-period.png', 'session' => 'session.png', 'agendaItem' => 'agenda-item.png',
+        ],
+        'box' => [
+            'person'          => [0.2297, 0.1688, 0.7703, 0.8406],
+            'organisation'    => [0.1547, 0.175, 0.8453, 0.8313],
+            'document'        => [0.2328, 0.1766, 0.7672, 0.8234],
+            'term'            => [0.2047, 0.1562, 0.8641, 0.8141],
+            'location'        => [0.2687, 0.1969, 0.7312, 0.8562],
+            'event'           => [0.2297, 0.1938, 0.7703, 0.7906],
+            'speech'          => [0.2, 0.1906, 0.8, 0.8344],
+            'electoralPeriod' => [0.1891, 0.1187, 0.8109, 0.8203],
+            'session'         => [0.2297, 0.1938, 0.7703, 0.7906],
+            'agendaItem'      => [0.2297, 0.1938, 0.7703, 0.7906],
+        ],
+        'circleScale' => 0.78,
     ],
 
     // Per-entity-type thumbnail fit/position, mirroring the CSS rules in
@@ -76,16 +94,17 @@ return [
         'organisation' => ['fit' => 'contain', 'position' => 'center', 'scale' => 0.7],
     ],
 
-    // Shared header band: a leading play glyph (left) and the thumbnail (right
-    // corner) are centred vertically in the band; the title block is centred
-    // independently. The play glyph is a fixed size (not tied to the title).
+    // Shared header band: the icon of the card's type (left) and the picture of
+    // an entity that has one (right corner) are centred vertically in the band;
+    // the title block is centred independently. The icon is fitted into a square
+    // of iconSize and stands at the left margin; the text column begins at colX.
     'header' => [
         'marginX'       => 64,
         'bandTop'       => 52,
         'bandHeight'    => 184,
         'thumbDiameter' => 144,
-        'playSize'      => 84,  // leading play glyph
-        'colX'          => 190, // text column left (clears the play glyph)
+        'iconSize'      => 132, // leading type icon
+        'colX'          => 234, // text column left (clears the icon)
         'colRightGap'   => 44,  // gap between text column and the right thumbnail
         'nameBadgeGap'  => 34,  // gap between name and an inline party badge
         'secondaryGap'  => 10,  // gap between title and subtitle / wrapped badge
