@@ -136,10 +136,18 @@
 			.then(function (response) {
 				if (!response || !response.data) { return; }
 				loadedChunks[chunk] = true;
+
+				// Filled rows are taller than empty ones, which would push the
+				// playing row out of view. Whoever scrolled away from it stays put.
+				var active = rowsById[currentMediaID],
+					keepInView = active && isRowInView(active);
+
 				response.data.forEach(function (node) {
 					var li = rowsById[node.id];
 					if (li) { fillRow(li, node); }
 				});
+
+				if (keepInView) { scrollRowIntoList(active); }
 			})
 			.catch(function (err) {
 				// Let it be retried on the next scroll rather than leaving the
@@ -228,6 +236,13 @@
 		indicator.textContent = t("queuePosition", "{current} of {total}")
 			.replace("{current}", currentQueueIndex + 1)
 			.replace("{total}", queueTotal);
+	}
+
+	/** Whether the list shows the whole row, give or take a rounded pixel. */
+	function isRowInView(row) {
+		var rowBox = row.getBoundingClientRect(),
+			listBox = listEl.getBoundingClientRect();
+		return listBox.height > 0 && rowBox.top >= listBox.top - 1 && rowBox.bottom <= listBox.bottom + 1;
 	}
 
 	/**
