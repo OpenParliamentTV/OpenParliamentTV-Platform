@@ -18,6 +18,8 @@
 	const GROUP_GAP = 32;      // between two groups
 	const AXIS = 28;           // the height of the axis: the name of a group above the rule (keep in sync with style.css)
 	const AXIS_GAP = 12;       // between the rule and the first card
+	const NAME_GAP = 14;       // between the name of a group and the start of the next group
+	const NAME_MIN = 90;       // a name that does not fit is cut off, and left out where it has less room than this
 	const FOOT = 10;           // below the highest stack
 	const CARD = 320;          // the width of a column; less where the column of the page is narrow
 	const CARD_MIN = 220;
@@ -308,7 +310,7 @@
 			}
 			name.append(unit === "topic" ? [group.time, group.key].filter(Boolean).join(" – ") : group.key);
 			axisEl.appendChild(el);
-			el.labelWidth = el.lastChild.offsetWidth;
+			el.labelWidth = Math.ceil(name.getBoundingClientRect().width);
 			return el;
 		}
 
@@ -336,23 +338,23 @@
 				colEls.delete(i);
 			});
 
-			// The names of the groups: each at the start of its group, with a tick on the rule. The name of a group that begins further left stays in view as long as its group does, and a name that would lie on the one before it is left out
+			// The names of the groups: each at the start of its group, with a tick on the rule. A name has the room up to the start of the next group: a longer one is cut off there, and left out where little of it would show. The name of a group that begins further left stays in view as long as it has that room
 			const stick = M.left + M.fade * 0.6;
 			const shown = new Set();
-			let free = -Infinity;
 			for (let i = lowerBound(L.groups, group => group.x1, c - before); i < L.groups.length && L.groups[i].x0 <= c + after; i++) {
-				const group = L.groups[i];
-				const x0 = F + fx(group.x0 - c, P).off, x1 = F + fx(group.x1 - c, P).off;
+				const group = L.groups[i], next = L.groups[i + 1];
+				const x0 = F + fx(group.x0 - c, P).off;
+				const end = (next ? F + fx(next.x0 - c, P).off : F + fx(group.x1 - c, P).off + GROUP_GAP) - NAME_GAP;
 				let el = labelEls.get(i);
 				if (!el) { labelEls.set(i, el = makeLabel(group)); }
 				shown.add(i);
-				const x = Math.max(x0, Math.min(stick, x1 - el.labelWidth));
-				const hide = x < free;
-				el.classList.toggle("hidden", hide);
+				const width = Math.min(el.labelWidth, Math.floor(end - x0));
+				const x = Math.max(x0, Math.min(stick, end - width));
+				el.classList.toggle("hidden", width < Math.min(el.labelWidth, NAME_MIN));
+				el.lastChild.style.maxWidth = width < el.labelWidth ? `${Math.max(0, width)}px` : "";
 				el.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
 				el.firstChild.style.transform = `translateX(${(x0 - x).toFixed(1)}px)`;
 				el.firstChild.hidden = x0 < x - 1;
-				if (!hide) { free = x + el.labelWidth + 14; }
 			}
 			labelEls.forEach((el, i) => {
 				if (shown.has(i)) { return; }

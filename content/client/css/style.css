@@ -3024,6 +3024,13 @@ body.darkmode .resultItem .resultExcerpt {
     will-change: transform;
 }
 
+/* A name that is longer than the room it has (max-width, set by the script) ends in an ellipsis */
+.speechTimelineLabel > span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .speechTimelineLabel.hidden span {
     visibility: hidden;
 }
