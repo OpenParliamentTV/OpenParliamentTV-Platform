@@ -12,7 +12,7 @@
  * @var array $allowedParams    Current filters, carried into every link
  * @var string $highlightedName Speaker label, ?person= match wrapped in <em>
  * @var string|null $sortFactor 'topic' groups by agenda item, so the card drops its title
- * @var string $resultView      'grid', 'list' or 'timeline' (result-grid.php)
+ * @var string $resultView      'grid' or 'timeline' (result-grid.php)
  * @var string $timelineUnit    What a group of the timeline is: 'day', 'topic', 'hour' or 'speech' (result-grid.php)
  * @var string $formattedDate   The speech's date, d.m.Y
  */
@@ -50,19 +50,12 @@ $mediaItemOptions = [
 	"snippets" => $result_item["_finds"] ?? null,
 	// Without passages to quote, the card shows how the speech begins: three
 	// lines, which the stylesheet cuts off. It gets more text than they hold at
-	// any width, far more in the list, whose rows are as wide as the page.
-	"excerpt" => empty($result_item["_finds"]) ? mediaBuildExcerpt($result_item, $resultView === 'list' ? 1200 : 400) : null,
+	// any width.
+	"excerpt" => empty($result_item["_finds"]) ? mediaBuildExcerpt($result_item, 400) : null,
 	"actionsHtml" => $itemActions,
 ];
 
-if ($resultView === 'list') {
-	// A row: the agenda item has its own column, and the hit count stands in
-	// for the passages while the row is closed. A row without hits opens to
-	// the beginning of the speech.
-	$mediaItemOptions["classes"] = '';
-	$mediaItemOptions["showTitle"] = true;
-	$mediaItemOptions["showHitCount"] = true;
-} elseif ($resultView === 'timeline') {
+if ($resultView === 'timeline') {
 	// A card on the time axis: data-group is the group it belongs to within
 	// its day and the name of that group on the axis — the sitting day, or the
 	// agenda item when sorting by topic; in a list that lies within a session

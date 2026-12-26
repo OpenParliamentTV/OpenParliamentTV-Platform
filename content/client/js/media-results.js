@@ -7,11 +7,11 @@
  * 
  * Supports both grid and table views, with context-aware pagination.
  *
- * The grid component lays its speeches out in one of three ways — the card
- * grid, a list with one row per speech, a timeline (media-timeline.js). Which
- * one is part of the query (`view=list`, `view=timeline`; none is the grid), so
- * it travels with the query like the sort does: into the address on URL-driven
- * pages, and per result container on embedded ones.
+ * The grid component lays its speeches out in one of two ways — the card
+ * grid or a timeline (media-timeline.js). Which one is part of the query
+ * (`view=timeline`; none is the grid), so it travels with the query like the
+ * sort does: into the address on URL-driven pages, and per result container on
+ * embedded ones.
  */
 
 class MediaResultsManager {
@@ -90,7 +90,6 @@ class MediaResultsManager {
             this.setupPagination();
             this.setupSorting();
             this.setupViewToggle();
-            this.setupListRows();
             this.setupTimeline();
             this.setupPlayButton();
             this.autoPlayIfRequested();
@@ -180,15 +179,15 @@ class MediaResultsManager {
     }
     
     /**
-     * The view in use: 'grid', 'list' or 'timeline'
+     * The view in use: 'grid' or 'timeline'
      */
     getView(query = this.currentQuery) {
         const view = this.getQueryParam('view', query);
-        return view === 'list' || view === 'timeline' ? view : 'grid';
+        return view === 'timeline' ? view : 'grid';
     }
     
     /**
-     * Setup the Grid / List / Timeline toggle of the summary row
+     * Setup the Grid / Timeline toggle of the summary row
      */
     setupViewToggle() {
         const self = this;
@@ -207,7 +206,7 @@ class MediaResultsManager {
      */
     setView(view) {
         const current = this.getView();
-        if (view === current || !['grid', 'list', 'timeline'].includes(view)) {
+        if (view === current || !['grid', 'timeline'].includes(view)) {
             return;
         }
         
@@ -255,33 +254,6 @@ class MediaResultsManager {
             params.set('sort', 'date-desc');
         }
         return params.toString();
-    }
-    
-    /**
-     * List view: a row opens to the passages that matched or, without any, to the beginning of the speech. The play icon, and a click with a modifier key, go to the speech as the row's link does where there is nothing to open.
-     */
-    setupListRows() {
-        const list = document.querySelector(this.container + ' .resultList.listView');
-        if (!list) {
-            return;
-        }
-        
-        list.querySelectorAll('.resultItem.hits .resultLink, .resultItem.excerpt .resultLink').forEach((link) => link.setAttribute('aria-expanded', 'false'));
-        
-        // In the capture phase, ahead of the page transition every local link
-        // carries (updateLinkTransitions in generic.js), which would otherwise
-        // take the click and leave the page.
-        list.addEventListener('click', (evt) => {
-            const link = evt.target.closest('.resultItem.hits .resultLink, .resultItem.excerpt .resultLink');
-            if (!link || evt.metaKey || evt.ctrlKey || evt.shiftKey || evt.altKey || evt.target.closest('.icon-play-1')) {
-                return;
-            }
-            evt.preventDefault();
-            evt.stopPropagation();
-            
-            const open = link.closest('.resultItem').classList.toggle('open');
-            link.setAttribute('aria-expanded', String(open));
-        }, true);
     }
     
     /**

@@ -30,11 +30,11 @@ if ($shouldShowHome && !$hasValidSearchCriteria) {
     echo "Invalid request";
 } else {
 
-	// How the speeches are laid out: the card grid, a list with one row per
-	// speech, or a timeline, the cards as stacks along a time axis
-	// (content/client/js/media-timeline.js). The view travels in the query like
-	// the sort does; the toggle in the summary row below switches it.
-	$resultView = in_array($_REQUEST["view"] ?? '', ['list', 'timeline'], true) ? $_REQUEST["view"] : 'grid';
+	// How the speeches are laid out: the card grid or a timeline, the cards as
+	// stacks along a time axis (content/client/js/media-timeline.js). The view
+	// travels in the query like the sort does; the toggle in the summary row
+	// below switches it.
+	$resultView = ($_REQUEST["view"] ?? '') === 'timeline' ? 'timeline' : 'grid';
 
 	// A timeline is ordered by time: any other sort becomes newest first.
 	if ($resultView === 'timeline' && !preg_match('/^(date|topic)-(asc|desc)$/', (string)($_REQUEST["sort"] ?? ''))) {
@@ -176,7 +176,6 @@ if ($totalResults != 0) {
 <?php
 			foreach ([
 				'grid'     => ['icon-th-large', L::viewGrid()],
-				'list'     => ['icon-th-list', L::viewList()],
 				'timeline' => ['icon-coverflow', L::viewTimeline()],
 			] as $viewName => [$viewIcon, $viewLabel]) {
 				$viewActive = $viewName === $resultView;
@@ -307,19 +306,7 @@ if ($totalResults != 0) {
 		</div>
 	</div>
 <?php
-	if ($resultView === 'list') {
-?>
-	<div class="resultList listView">
-		<div class="resultListHead" aria-hidden="true">
-			<span></span>
-			<span><?= L::date(); ?></span>
-			<span><?= L::contextmainSpeaker(); ?></span>
-			<span><?= L::agendaItem(); ?></span>
-			<span><?= L::duration(); ?></span>
-			<span class="icon-search"></span>
-		</div>
-<?php
-	} elseif ($resultView === 'timeline') {
+	if ($resultView === 'timeline') {
 		// The cards of the first page; media-timeline.js takes them from here,
 		// places them along the axis and fetches the pages after it. data-order
 		// says which end of the timeline the result list starts at, data-unit
