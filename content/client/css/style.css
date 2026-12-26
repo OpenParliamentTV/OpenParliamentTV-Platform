@@ -2642,13 +2642,12 @@ body.darkmode .resultItem .resultSnippets .resultSnippet:hover {
     opacity: .6;
 }
 
-/* The beginning of the speech, on a card that has no matched passages to quote: five lines, cut off. A speech without text keeps the room, so the cards of a grid have one height. */
+/* The beginning of the speech, on a card that has no matched passages to quote: the lines it has, cut off after the third. As with the passages, the cards of a row are as high as the highest of them. */
 .resultItem .resultExcerpt {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 5;
-    line-clamp: 5;
-    height: 8em;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
     overflow: hidden;
     line-height: 1.6em;
     font-size: 0.8em;
@@ -2657,13 +2656,6 @@ body.darkmode .resultItem .resultSnippets .resultSnippet:hover {
 
 body.darkmode .resultItem .resultExcerpt {
     color: #D9D9D9;
-}
-
-/* One card per row: there is no row to keep at one height */
-@media (max-width: 575px) {
-    .resultItem .resultExcerpt:empty {
-        display: none;
-    }
 }
 
 /* Footer row for whatever the surface lets you do with the speech: add it to a
@@ -2857,7 +2849,6 @@ body.darkmode .resultItem .resultExcerpt {
     order: 1;
     flex: 0 0 auto;
     width: calc(100% - 20px - 1.3rem - 5.5rem - 24px);
-    height: auto;
     max-height: none;
     margin: 0 10px 10px calc(10px + 1.3rem + 5.5rem + 24px);
     font-size: .9em;
@@ -2872,7 +2863,7 @@ body.darkmode .resultItem .resultExcerpt {
     display: block;
 }
 
-/* Cut off after its five lines as on a card: a row is wide, so the list is given more of the text to fill them (result-grid-item.php) */
+/* Cut off after its three lines as on a card: a row is wide, so the list is given more of the text to fill them (result-grid-item.php) */
 .resultList.listView .resultItem.open .resultExcerpt {
     display: -webkit-box;
 }
@@ -3064,17 +3055,6 @@ body.darkmode .resultItem .resultExcerpt {
 .speechTimelineCol .resultItem .resultContent,
 .speechTimelineMeasure .resultItem .resultContent {
     height: auto;
-}
-
-/* The beginning of the speech takes the lines it has, and none where there is no text */
-.speechTimelineCol .resultItem .resultExcerpt,
-.speechTimelineMeasure .resultItem .resultExcerpt {
-    height: auto;
-}
-
-.speechTimelineCol .resultItem .resultExcerpt:empty,
-.speechTimelineMeasure .resultItem .resultExcerpt:empty {
-    display: none;
 }
 
 /* The cards are measured as they are drawn, out of sight */

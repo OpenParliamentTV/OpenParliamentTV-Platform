@@ -47,10 +47,10 @@ $mediaItemOptions = [
 	"speakerHtml" => $highlightedName,
 	"showTitle" => ($sortFactor == null || $sortFactor != 'topic'),
 	"snippets" => $result_item["_finds"] ?? null,
-	// Without passages to quote, the card shows how the speech begins: five
+	// Without passages to quote, the card shows how the speech begins: three
 	// lines, which the stylesheet cuts off. It gets more text than they hold at
 	// any width, far more in the list, whose rows are as wide as the page.
-	"excerpt" => empty($result_item["_finds"]) ? mediaBuildExcerpt($result_item, $resultView === 'list' ? 2000 : 600) : null,
+	"excerpt" => empty($result_item["_finds"]) ? mediaBuildExcerpt($result_item, $resultView === 'list' ? 1200 : 400) : null,
 	"actionsHtml" => $itemActions,
 ];
 
