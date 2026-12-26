@@ -881,7 +881,8 @@ function initializeComponents() {
 		mode: 'url-driven',
 		view: 'grid',
 		baseUrl: '/search',
-		onTimelineRange: updateTimelineWindow
+		onTimelineRange: updateTimelineWindow,
+		timelineFisheye: true
 	});
 
 	// Set up callback for chart updates when results are loaded

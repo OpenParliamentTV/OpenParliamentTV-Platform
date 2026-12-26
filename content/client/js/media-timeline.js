@@ -3,7 +3,7 @@
  *
  * The speeches of a result list as stacks of cards along a time axis: time runs from left to right, the speeches of a group fill one column after the other, and the name of the group stands on the axis above its first column. A group is a sitting day or, when the list is sorted by topic, an agenda item; the server names it on every card (data-group, content/components/result-grid-item.php). The cards are the platform's `.resultItem`, as the server rendered them.
  *
- * The band is scrolled sideways (swipe, trackpad, a drag with the mouse, the arrow keys, Home and End) and comes to rest with a column in the middle. It runs across the whole window: at full strength in the column of the page that holds the list, fading towards the edges of that column and faint outside it. The column in the middle has its full size; the columns beside it are drawn smaller and closer together the further away they are (fx), like a fisheye. At the two ends of the timeline the middle of this effect moves to the edge of the column, so that the band is filled there too. Readers who asked for reduced motion get the band without the effect.
+ * The band is scrolled sideways (swipe, trackpad, a drag with the mouse, the arrow keys, Home and End) and comes to rest with a column in the middle. It runs across the whole window: at full strength in the column of the page that holds the list, fading towards the edges of that column and faint outside it. Where the list asks for it (options.fisheye, the search results), the column in the middle has its full size — on a wide screen the one before and the one after it too — and the columns beside them are drawn smaller and closer together the further away they are (fx), like a fisheye; everywhere else, and for readers who asked for reduced motion, all columns have one size. At the two ends of the timeline the column that is in the middle elsewhere moves to the edge of the column of the page, so that the band is filled there too.
  *
  * A result list arrives a page at a time. The timeline starts with the first page and asks for the next one (options.loadPage) when the middle comes near the end at which the list goes on: the right end for an ascending sort, the left end for a descending one, where the older speeches are added in front of those already there. The card in the middle stays where it is when the timeline is laid out again.
  *
@@ -26,7 +26,8 @@
 	const PHONE_CARD = 400;
 	const PHONE_PEEK = 32;
 	const PLATEAU = 24;        // how far from the middle a column keeps its full size
-	const EDGE_SCALE = 0.78;   // the size of a column at the edge of the column of the page
+	const WIDE = 1100;         // the width of the column of the page from which three columns have their full size, not one
+	const EDGE_SCALE = 0.78;   // the size of a column at the edge of the column of the page, where one column has its full size
 	const MIN_SCALE = 0.22;    // and the least size, far outside
 	const STEP = 4;            // the step of the table of the effect, in pixels
 	const REACH = 9000;        // how far from the middle the table goes
@@ -53,6 +54,7 @@
 	 *        pages     The number of pages the list has.
 	 *        loadPage  function (page) returning a Promise of the cards of that page, in the order of the list.
 	 *        onRange   function (from, to), called with the first and the last day (YYYY-MM-DD) the column of the page shows, whenever they change.
+	 *        fisheye   true to draw the columns smaller the further they are from the middle. Without it all columns have their full size.
 	 * @return {object} { destroy }
 	 */
 	function create(rootEl, options) {
@@ -109,9 +111,9 @@
 		// The size of a column at the distance u past the part of the middle that has its full size
 		const scaleAt = u => Math.max(MIN_SCALE, Math.exp(-u / (effect.span / (1 - EDGE_SCALE))));
 
-		// The table of the effect: where a column at the distance u stands, which is the sum of the sizes before it
+		// The table of the effect: where a column at the distance u stands, which is the sum of the sizes before it. The part of the middle in which a column has its full size (plateau) holds the column in the middle or, where the column of the page is wide, also the one before and the one after it, whether or not a group ends between them. The sizes beyond it fall as they do beyond a single column, so every column there is one size larger
 		function buildEffect() {
-			effect = { flat: CALM.matches, span: Math.max(60, M.half - PLATEAU), places: null };
+			effect = { flat: !options.fisheye || CALM.matches, plateau: PLATEAU + (M.width >= WIDE ? cardW + GAP : 0), span: Math.max(60, M.half - PLATEAU), places: null };
 			if (effect.flat) { return; }
 			const n = REACH / STEP;
 			const places = new Float32Array(n + 1);
@@ -122,24 +124,24 @@
 		// A place of the timeline at the distance d from the middle: where it stands on the screen (off, from the middle) and the size of a column there
 		function fx(d) {
 			const a = Math.abs(d);
-			if (effect.flat || a <= PLATEAU) { return { off: d, scale: 1 }; }
-			const u = Math.min(a - PLATEAU, REACH - STEP);
+			if (effect.flat || a <= effect.plateau) { return { off: d, scale: 1 }; }
+			const u = Math.min(a - effect.plateau, REACH - STEP);
 			const i = Math.floor(u / STEP), rest = u / STEP - i;
-			const off = PLATEAU + effect.places[i] + (effect.places[i + 1] - effect.places[i]) * rest;
+			const off = effect.plateau + effect.places[i] + (effect.places[i + 1] - effect.places[i]) * rest;
 			return { off: d < 0 ? -off : off, scale: scaleAt(u) };
 		}
 
 		// The distance on the timeline that is drawn at the distance o on the screen
 		function reach(o) {
-			if (effect.flat || o <= PLATEAU) { return o; }
-			const places = effect.places, want = o - PLATEAU;
+			if (effect.flat || o <= effect.plateau) { return o; }
+			const places = effect.places, want = o - effect.plateau;
 			let lo = 0, hi = places.length - 1;
-			if (places[hi] <= want) { return PLATEAU + REACH; }
+			if (places[hi] <= want) { return effect.plateau + REACH; }
 			while (hi - lo > 1) {
 				const mid = (lo + hi) >> 1;
 				if (places[mid] < want) { lo = mid; } else { hi = mid; }
 			}
-			return PLATEAU + (lo + (want - places[lo]) / (places[hi] - places[lo] || 1)) * STEP;
+			return effect.plateau + (lo + (want - places[lo]) / (places[hi] - places[lo] || 1)) * STEP;
 		}
 
 		// ---------- Layout ----------
@@ -441,12 +443,12 @@
 		window.addEventListener("pointerup", drop, { signal });
 		window.addEventListener("pointercancel", drop, { signal });
 
-		// A card away from the middle comes to the middle when it is chosen; the links of a card in the middle are followed. A click with a modifier key opens a link as ever, and the buttons of a card do what they do in the grid. The click is taken on its way down to the card, ahead of the handlers of the card's own links
+		// The links of a card that has its full size are followed: those of the columns in the middle or, where all columns have one size, of every card. A smaller card comes to the middle when it is chosen. A click with a modifier key opens a link as ever, and the buttons of a card do what they do in the grid. The click is taken on its way down to the card, ahead of the handlers of the card's own links
 		scroller.addEventListener("click", e => {
 			const card = e.target.closest(".resultItem");
 			if (!card || !L || e.target.closest(".resultActions") || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { return; }
 			const col = L.cols[Number(card.closest(".speechTimelineCol").getAttribute("data-col"))];
-			if (col === nearestCol()) { return; }
+			if (effect.flat || Math.abs(col.cx - nearestCol().cx) <= effect.plateau) { return; }
 			e.preventDefault();
 			e.stopPropagation();
 			toCol(col);

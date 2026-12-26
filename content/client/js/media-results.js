@@ -25,6 +25,9 @@ class MediaResultsManager {
         // Called with the first and the last day the timeline shows, and with
         // nulls when there is no timeline
         this.onTimelineRange = options.onTimelineRange || null;
+        // Whether the timeline draws its columns smaller away from the middle
+        // (the search results) or all at one size
+        this.timelineFisheye = !!options.timelineFisheye;
         this.timeline = null;
         this.firstResultHref = null;
         // The sort the timeline replaced with a date sort, to bring back on leaving it
@@ -303,7 +306,8 @@ class MediaResultsManager {
             order: root.getAttribute('data-order'),
             pages: parseInt(root.getAttribute('data-pages'), 10) || 1,
             loadPage: (page) => this.loadTimelinePage(query, page),
-            onRange: this.onTimelineRange
+            onRange: this.onTimelineRange,
+            fisheye: this.timelineFisheye
         });
     }
     
