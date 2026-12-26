@@ -2683,8 +2683,9 @@ body.darkmode .resultItem .resultSnippets .resultSnippet:hover {
    (display: contents), the count gets its column and the text takes the cell
    that is left, the second.
 
-   A row with hits opens (.open, media-results.js) to the passages that matched
-   and to the places of the hits in the speech; the arrow at its end says so.
+   A row with hits opens (.open, media-results.js) to the passages that
+   matched; the arrow at its end says so. The places of the hits in the speech
+   (.hitTimeline) are not shown in a row.
    What can be done with a speech (.resultActions) stands at the end of the row.
    --------------------------------------------------------------------------- */
 
@@ -2705,7 +2706,6 @@ body.darkmode .resultItem .resultSnippets .resultSnippet:hover {
 .resultListHead {
     padding-left: 14px;
     font-weight: 400;
-    font-size: .85em;
     border-bottom: 1px solid var(--border-color);
 }
 
@@ -2820,19 +2820,18 @@ body.darkmode .resultItem .resultSnippets .resultSnippet:hover {
     border: 0;
 }
 
-/* What an open row shows, below the columns of the speaker and the agenda item */
-.resultList.listView .resultItem .resultSnippets,
 .resultList.listView .resultItem .hitTimeline {
+    display: none;
+}
+
+/* What an open row shows, below the columns of the speaker and the agenda item */
+.resultList.listView .resultItem .resultSnippets {
     display: none;
     order: 1;
     flex: 0 0 auto;
-    width: auto;
-    margin: 0 10px 10px calc(10px + 1.3rem + 5.5rem + 24px);
-}
-
-.resultList.listView .resultItem .resultSnippets {
-    max-height: none;
     width: calc(100% - 20px - 1.3rem - 5.5rem - 24px);
+    max-height: none;
+    margin: 0 10px 10px calc(10px + 1.3rem + 5.5rem + 24px);
     font-size: .9em;
 }
 
@@ -2841,20 +2840,8 @@ body.darkmode .resultItem .resultSnippets .resultSnippet:hover {
     padding: 2px 0;
 }
 
-/* The track lies on the ground of an open row, which is the one it has in a card */
-.resultList.listView .resultItem .hitTimeline {
-    position: static;
-    width: calc(100% - 20px - 1.3rem - 5.5rem - 24px);
-    background: var(--border-color);
-}
-
 .resultList.listView .resultItem.open .resultSnippets {
     display: block;
-}
-
-.resultList.listView .resultItem.open .hitTimeline {
-    display: block;
-    position: relative;
 }
 
 /* Phones: a row has the date, the duration and the hits in its first line, the speaker and the agenda item below it, and no head */
@@ -2894,8 +2881,7 @@ body.darkmode .resultItem .resultSnippets .resultSnippet:hover {
         grid-column: 5;
     }
 
-    .resultList.listView .resultItem .resultSnippets,
-    .resultList.listView .resultItem .hitTimeline {
+    .resultList.listView .resultItem .resultSnippets {
         width: calc(100% - 20px - 1.3rem - 12px);
         margin-left: calc(10px + 1.3rem + 12px);
     }
