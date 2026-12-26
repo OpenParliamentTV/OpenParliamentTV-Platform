@@ -2712,14 +2712,14 @@ body.darkmode .resultItem .resultExcerpt {
     display: none;
 }
 
-/* The band runs across the whole window (its left edge, its width and where the column of the page lies in it are set by the script): at full strength in that column, fading towards its edges, and faint outside it */
+/* The band runs across the whole window (its left edge, its width, where the column of the page lies in it and how wide the fade is at each edge are set by the script): at full strength in that column, fading towards its edges, and faint outside it. An edge at which the timeline ends has no fade */
 .speechTimelineStage {
     --speech-timeline-out: rgba(0, 0, 0, 0.3);
     position: relative;
     z-index: 1;
     height: var(--speech-timeline-h);
-    -webkit-mask-image: linear-gradient(to right, var(--speech-timeline-out) 0, var(--speech-timeline-out) var(--speech-timeline-left), #000 calc(var(--speech-timeline-left) + var(--speech-timeline-fade)), #000 calc(var(--speech-timeline-right) - var(--speech-timeline-fade)), var(--speech-timeline-out) var(--speech-timeline-right), var(--speech-timeline-out) 100%);
-    mask-image: linear-gradient(to right, var(--speech-timeline-out) 0, var(--speech-timeline-out) var(--speech-timeline-left), #000 calc(var(--speech-timeline-left) + var(--speech-timeline-fade)), #000 calc(var(--speech-timeline-right) - var(--speech-timeline-fade)), var(--speech-timeline-out) var(--speech-timeline-right), var(--speech-timeline-out) 100%);
+    -webkit-mask-image: linear-gradient(to right, var(--speech-timeline-out) 0, var(--speech-timeline-out) var(--speech-timeline-left), #000 calc(var(--speech-timeline-left) + var(--speech-timeline-fade-left)), #000 calc(var(--speech-timeline-right) - var(--speech-timeline-fade-right)), var(--speech-timeline-out) var(--speech-timeline-right), var(--speech-timeline-out) 100%);
+    mask-image: linear-gradient(to right, var(--speech-timeline-out) 0, var(--speech-timeline-out) var(--speech-timeline-left), #000 calc(var(--speech-timeline-left) + var(--speech-timeline-fade-left)), #000 calc(var(--speech-timeline-right) - var(--speech-timeline-fade-right)), var(--speech-timeline-out) var(--speech-timeline-right), var(--speech-timeline-out) 100%);
 }
 
 /* A tab cuts off what reaches beyond its sides. The tab that shows a timeline lets the band out, and still keeps the margins of what it holds inside it */

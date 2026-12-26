@@ -3,7 +3,7 @@
  *
  * The speeches of a result list as stacks of cards along a time axis: time runs from left to right, the speeches of a group fill one column after the other, and the name of the group stands on the axis above its first column. What a group is depends on the list (options.unit): a sitting day or, when the list is sorted by topic, an agenda item, whose name carries the day and the time its first speech began. A list that lies within a session or an agenda item has a smaller unit: its groups are the hours of the sitting or, within an agenda item, the speeches themselves, each a column of its own under the time it began. The name of such a group is a time of day, and the day stands before it at the first group and wherever a new day begins. A time of day has a clock in front of it. The server names the group of a card within its day on the card (data-group, content/components/result-grid-item.php). The cards are the platform's `.resultItem`, as the server rendered them.
  *
- * The band is scrolled sideways (swipe, trackpad, a drag with the mouse, the arrow keys, Home and End) and comes to rest with a column in the middle. It runs across the whole window: at full strength in the column of the page that holds the list, fading towards the edges of that column and faint outside it. Where the list asks for it (options.fisheye, the search results), the column in the middle has its full size — on a wide screen the one before and the one after it too — and the columns beside them are drawn smaller and closer together the further away they are (fx), like a fisheye; everywhere else, and for readers who asked for reduced motion, all columns have one size. At the two ends of the timeline the column that is in the middle elsewhere moves to the edge of the column of the page, so that the band is filled there too. The full size has only one side to go to there, so it reaches further on that side: as many columns as the screen has room for, up to four, have their full size at an end (plateauAt).
+ * The band is scrolled sideways (swipe, trackpad, a drag with the mouse, the arrow keys, Home and End) and comes to rest with a column in the middle. It runs across the whole window: at full strength in the column of the page that holds the list, fading towards the edges of that column and faint outside it. At an end of the timeline the first or the last column stands at the edge of the column of the page, and there is no fade at that edge. Where the list asks for it (options.fisheye, the search results), the column in the middle has its full size — on a wide screen the one before and the one after it too — and the columns beside them are drawn smaller and closer together the further away they are (fx), like a fisheye; everywhere else, and for readers who asked for reduced motion, all columns have one size. At the two ends of the timeline the column that is in the middle elsewhere moves to the edge of the column of the page, so that the band is filled there too. The full size has only one side to go to there, so it reaches further on that side: as many columns as the screen has room for, up to four, have their full size at an end (plateauAt).
  *
  * A result list arrives a page at a time. The timeline starts with the first page and asks for the next one (options.loadPage) when the middle comes near the end at which the list goes on: the right end for an ascending sort, the left end for a descending one, where the older speeches are added in front of those already there. The card in the middle stays where it is when the timeline is laid out again.
  *
@@ -125,7 +125,7 @@
 			const margin = Math.min(M.left, M.W - M.left - M.width);
 			let count = END_FULL;
 			for (; count > 1; count--) {
-				const need = M.fade * 0.5 + cardW + (count - 1) * (cardW + GROUP_GAP);
+				const need = cardW + (count - 1) * (cardW + GROUP_GAP);
 				if (need <= M.width && margin + M.width - need >= END_REST) { break; }
 			}
 			return count;
@@ -181,14 +181,15 @@
 			stage.style.width = `${full}px`;
 			stage.style.setProperty("--speech-timeline-left", `${box.left}px`);
 			stage.style.setProperty("--speech-timeline-right", `${box.left + box.width}px`);
-			stage.style.setProperty("--speech-timeline-fade", `${fade}px`);
 			view.style.width = `${full}px`;
 			rootEl.style.setProperty("--speech-timeline-card", `${cardW}px`);
 			const mid = box.left + box.width / 2;
 			M = {
 				W: full, winH: window.innerHeight, left: box.left, width: box.width, mid, half: box.width / 2, fade, max: stage.clientHeight,
-				// Where the middle of the effect may stand: the middle of the column, and at the two ends of the timeline as far as a card fits before the fade
-				first: Math.min(mid, box.left + fade * 0.5 + cardW / 2), last: Math.max(mid, box.left + box.width - fade * 0.5 - cardW / 2),
+				// Where the middle of the effect may stand: the middle of the column, and at the two ends of the timeline where the first and the last column stand at the edges of the column
+				first: Math.min(mid, box.left + cardW / 2), last: Math.max(mid, box.left + box.width - cardW / 2),
+				// The fade at the two edges, as it was set last (fades)
+				fadeLeft: -1, fadeRight: -1,
 			};
 		}
 
@@ -279,6 +280,14 @@
 			return { before: effect.plateau + (effect.end - effect.plateau) * last, after: effect.plateau + (effect.end - effect.plateau) * first };
 		}
 
+		// The fade at an edge of the column of the page when the place c is in the middle of the effect: it goes as the timeline comes to its end at that edge, where the first or the last column stands at full strength
+		function fades(c) {
+			const [first, last] = endsAt(c);
+			const left = Math.round(M.fade * (1 - first)), right = Math.round(M.fade * (1 - last));
+			if (left !== M.fadeLeft) { stage.style.setProperty("--speech-timeline-fade-left", `${M.fadeLeft = left}px`); }
+			if (right !== M.fadeRight) { stage.style.setProperty("--speech-timeline-fade-right", `${M.fadeRight = right}px`); }
+		}
+
 		function nearestCol(x = centre()) {
 			const i = lowerBound(L.cols, col => col.cx, x);
 			if (i === 0) { return L.cols[0]; }
@@ -321,6 +330,7 @@
 			const F = focusAt(c);
 			const P = plateauAt(c);
 			const before = reach(F + cardW, P.before), after = reach(M.W - F + cardW, P.after);
+			fades(c);
 
 			// The columns in view
 			const seen = new Set();
@@ -338,13 +348,17 @@
 				colEls.delete(i);
 			});
 
-			// The names of the groups: each at the start of its group, with a tick on the rule. A name has the room up to the start of the next group: a longer one is cut off there, and left out where little of it would show. The name of a group that begins further left stays in view as long as it has that room
-			const stick = M.left + M.fade * 0.6;
+			// The names of the groups: each at the left edge of the first column of its group, as that column is drawn, with a tick on the rule. A name has the room up to the start of the next group: a longer one is cut off there, and left out where little of it would show. The name of a group that begins further left stays in view as long as it has that room
+			const stick = M.left + M.fadeLeft * 0.6;
+			const edge = (col, side) => {
+				const f = fx(col.cx - c, P);
+				return F + f.off + side * f.scale * cardW / 2;
+			};
 			const shown = new Set();
 			for (let i = lowerBound(L.groups, group => group.x1, c - before); i < L.groups.length && L.groups[i].x0 <= c + after; i++) {
 				const group = L.groups[i], next = L.groups[i + 1];
-				const x0 = F + fx(group.x0 - c, P).off;
-				const end = (next ? F + fx(next.x0 - c, P).off : F + fx(group.x1 - c, P).off + GROUP_GAP) - NAME_GAP;
+				const x0 = edge(group.cols[0], -1);
+				const end = (next ? edge(next.cols[0], -1) : edge(group.cols[group.cols.length - 1], 1) + GROUP_GAP) - NAME_GAP;
 				let el = labelEls.get(i);
 				if (!el) { labelEls.set(i, el = makeLabel(group)); }
 				shown.add(i);
