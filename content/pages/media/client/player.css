@@ -224,17 +224,28 @@ body.darkmode .frametrail-body[data-frametrail-theme="openparliamenttv"] {
 	border: 0px;
 }
 
+/* The line along the top of the player. With the player's own borders it
+   closes the outline around the player and the active tab: that tab reaches
+   one pixel below the others, onto the line, and covers it. */
+.playerHeader {
+	border-bottom: 1px solid var(--border-color);
+}
+
+main#content:is(:fullscreen, :-webkit-full-screen) .playerHeader {
+	border-bottom: 0;
+}
+
 .playerTabs .nav-tabs {
 	width: 100%;
 	height: 100%;
 	padding: 0 12px 0 15px;
-	border-bottom-color:  transparent;
+	border-bottom: 0;
 }
 
 .playerTabs .nav-tabs .nav-link {
 	padding: 3px 10px;
 	text-align: center;
-	height: 100%;
+	height: calc(100% + 1px);
 }
 
 .playerTabs .nav-tabs .nav-link [class^="icon-"] {

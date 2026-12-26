@@ -65,7 +65,7 @@ $relatedContentsPanel = ob_get_clean();
 
 </script>
 <div class="mediaContainer">
-    <div class="d-flex flex-column flex-md-row-reverse">
+    <div class="playerHeader d-flex flex-column flex-md-row-reverse">
         <div class="playerTitle">
             <div class="speechMeta"><?= h($formattedDate) ?> | <span class="d-none d-sm-inline"><?= h($speech["attributes"]["parliamentLabel"]) ?> <span class="structurePathSeparator" aria-hidden="true">›</span> </span><a href="../electoralPeriod/<?= hAttr($speech["relationships"]["electoralPeriod"]["data"]["id"]) ?>"><span class="icon-type-electoral-period" aria-hidden="true"></span><?= h($speech["relationships"]["electoralPeriod"]['data']['attributes']['number']) ?><span class="d-none d-xl-inline">. <?= L::electoralPeriodShort(); ?></span></a> <span class="structurePathSeparator" aria-hidden="true">›</span> <a href="../session/<?= hAttr($speech["relationships"]["session"]["data"]["id"]) ?>"><span class="icon-type-session" aria-hidden="true"></span><span class="d-none d-xl-inline"><?= L::session(); ?> </span><?= h($speech["relationships"]["session"]['data']['attributes']['number']) ?></a> <span class="structurePathSeparator" aria-hidden="true">›</span> <a href="../agendaItem/<?= hAttr($speech["attributes"]["parliament"]."-".$speech["relationships"]["agendaItem"]["data"]["id"]) ?>"><span class="icon-type-agenda-item" aria-hidden="true"></span><?= h($speech["relationships"]["agendaItem"]["data"]["attributes"]["officialTitle"]) ?></a></div>
             <h3><a href="../person/<?= hAttr($mainSpeaker["id"]) ?>"><?= h($mainSpeaker['attributes']['label']) ?></a><?php 
