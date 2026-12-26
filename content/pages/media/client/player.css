@@ -101,8 +101,8 @@ body .frametrail-body[data-frametrail-theme="openparliamenttv"] {
 }
 
 body.darkmode .frametrail-body[data-frametrail-theme="openparliamenttv"] {
-	--primary-bg-color: #303139;
-	--secondary-bg-color: #404149;
+	--primary-bg-color: #404149;
+	--secondary-bg-color: #303139;
 	--semi-transparent-bg-color: inherit;
 	--primary-fg-color: inherit;
 	--secondary-fg-color: inherit;
