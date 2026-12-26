@@ -122,7 +122,8 @@
             .style("position", "relative");
         
         // Check if electoral periods will be rendered and add class accordingly
-        var willShowElectoralPeriods = this.showElectoralPeriods && this.electoralPeriods && this.electoralPeriods.length > 0 && this.areElectoralPeriodsValid();
+        var drawableElectoralPeriods = this.showElectoralPeriods ? this.getDrawableElectoralPeriods() : [];
+        var willShowElectoralPeriods = drawableElectoralPeriods.length > 0;
         if (willShowElectoralPeriods) {
             d3.select(this.container).classed("hasElectoralPeriods", true);
         } else {
@@ -262,11 +263,6 @@
                 .style("height", "30px") // Fixed height
                 .style("position", "relative");
 
-            // Process electoral periods that have at least a start date
-            var validElectoralPeriods = this.electoralPeriods.filter(ep => 
-                ep.attributes && ep.attributes.dateStart
-            );
-
             // Create SVG container for curly braces
             var svgContainer = electoralPeriodTimeline.append("svg")
                 .style("width", "100%")
@@ -277,9 +273,10 @@
                 .style("pointer-events", "none");
 
             // Process each electoral period
-            validElectoralPeriods.forEach(ep => {
-                var startDate = new Date(ep.attributes.dateStart);
-                var endDate = ep.attributes.dateEnd ? new Date(ep.attributes.dateEnd) : null;
+            drawableElectoralPeriods.forEach(period => {
+                var ep = period.ep;
+                var startDate = new Date(period.dateStart);
+                var endDate = period.dateEnd ? new Date(period.dateEnd) : null;
                 var isCurrentPeriod = !endDate; // Current period has no end date
                 
                 // Calculate positions
@@ -348,70 +345,52 @@
     };
 
     /**
-     * Validate electoral periods data to ensure proper date ranges and single parliament
-     * Returns true if all electoral periods meet the following criteria:
-     * - All periods (except the last one) have both start and end dates
-     * - The current/last electoral period has at least a start date
-     * - All electoral periods are from the same parliament
-     * 
-     * @returns {boolean} True if electoral periods are valid for rendering
+     * The electoral periods that can be drawn, each with the dates it is drawn from.
+     *
+     * A period needs its start date. The last one may have no end date: it is the current period and runs to the end of the timeline. Another period without an end date ends where the following one starts. A period whose dates are missing is left out, the others are drawn.
+     *
+     * Periods of more than one parliament overlap, so none are drawn then.
+     *
+     * @returns {Array} [{ ep, dateStart, dateEnd }], dateEnd null for the current period, in the order of their numbers
      */
-    TimelineViz.prototype.areElectoralPeriodsValid = function() {
+    TimelineViz.prototype.getDrawableElectoralPeriods = function() {
         if (!this.electoralPeriods || !Array.isArray(this.electoralPeriods) || this.electoralPeriods.length === 0) {
-            return false;
+            return [];
         }
-        
-        // Check if all electoral periods are from the same parliament
+
         var parliaments = new Set();
-        for (var i = 0; i < this.electoralPeriods.length; i++) {
-            var ep = this.electoralPeriods[i];
+        this.electoralPeriods.forEach(function(ep) {
             if (ep.attributes && ep.attributes.parliament) {
                 parliaments.add(ep.attributes.parliament);
             }
-        }
-        
-        // Only show electoral periods if they're all from the same parliament
-        if (parliaments.size !== 1) {
-            return false;
-        }
-        
-        // Sort electoral periods by number to identify the last one
-        var sortedPeriods = this.electoralPeriods.slice().sort(function(a, b) {
-            var aNumber = a.attributes && a.attributes.number ? a.attributes.number : 0;
-            var bNumber = b.attributes && b.attributes.number ? b.attributes.number : 0;
-            return aNumber - bNumber;
         });
-        
-        for (var i = 0; i < sortedPeriods.length; i++) {
-            var ep = sortedPeriods[i];
-            var isLastPeriod = i === sortedPeriods.length - 1;
-            
-            // Check if electoral period has required attributes
-            if (!ep.attributes) {
-                return false;
+        if (parliaments.size !== 1) {
+            return [];
+        }
+
+        var sortedPeriods = this.electoralPeriods.filter(function(ep) {
+            return !!ep.attributes;
+        }).sort(function(a, b) {
+            return (a.attributes.number || 0) - (b.attributes.number || 0);
+        });
+
+        var drawable = [];
+        sortedPeriods.forEach(function(ep, i) {
+            var dateStart = ep.attributes.dateStart || null;
+            if (!dateStart) {
+                return;
             }
-            
-            // All electoral periods must have a valid start date
-            if (!ep.attributes.dateStart || ep.attributes.dateStart === "") {
-                return false;
-            }
-            
-            // All electoral periods except the last one must have a valid end date
-            if (!isLastPeriod) {
-                if (!ep.attributes.dateEnd || ep.attributes.dateEnd === "") {
-                    return false;
+            var dateEnd = ep.attributes.dateEnd || null;
+            if (!dateEnd && i < sortedPeriods.length - 1) {
+                dateEnd = sortedPeriods[i + 1].attributes.dateStart || null;
+                if (!dateEnd) {
+                    return;
                 }
             }
-            
-            // The last electoral period can have no end date (current period)
-            // but if it has an end date, it should be valid
-            if (isLastPeriod && ep.attributes.dateEnd === "") {
-                // Empty string is treated as no end date (current period)
-                continue;
-            }
-        }
-        
-        return true;
+            drawable.push({ ep: ep, dateStart: dateStart, dateEnd: dateEnd });
+        });
+
+        return drawable;
     };
 
     /**
@@ -646,6 +625,13 @@
                     function initializeTimeline(electoralPeriodsData) {
                         try {
                             var dynamicMinDate = calculateTimelineMinDate(electoralPeriodsData);
+                            // Where the first electoral periods have no dates, the bars start at the first day that has speeches
+                            timelineData.forEach(function(item) {
+                                var day = new Date(item.date);
+                                if (day < dynamicMinDate) {
+                                    dynamicMinDate = day;
+                                }
+                            });
                             
                             timelineViz = new TimelineViz({
                                 container: containerElement,
