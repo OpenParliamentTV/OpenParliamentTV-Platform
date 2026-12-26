@@ -229,12 +229,15 @@
 		return content;
 	}
 
-	/** The modifier classes the card's state is expressed through. */
+	/**
+	 * The modifier classes the card's state is expressed through. "pending" rather
+	 * than "placeholder", which Bootstrap paints as a grey, half-transparent block.
+	 */
 	function applyState(article, node, options) {
 		var hasMetadata = !!node.attributes;
 		article.classList.toggle("hits", !!(node.segments && node.segments.length));
 		article.classList.toggle("numbered", options.position !== null && options.position !== undefined);
-		article.classList.toggle("placeholder", !hasMetadata);
+		article.classList.toggle("pending", !hasMetadata);
 	}
 
 	/** The entity an annotation of this context points at, out of `pool`. */

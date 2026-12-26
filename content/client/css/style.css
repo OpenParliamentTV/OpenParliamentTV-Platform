@@ -2783,7 +2783,7 @@ table td.thumbnailColumn-organisation .rounded-circle img {
 
 /* Cards can exist before their metadata does — the queue pages it in as rows
    scroll into view. Keeps the empty ones from collapsing to nothing. */
-.resultItem.placeholder .resultContent {
+.resultItem.pending .resultContent {
     min-height: 120px;
 }
 

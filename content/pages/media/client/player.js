@@ -43,6 +43,15 @@ $(document).ready( function() {
 		document.dispatchEvent(new CustomEvent('optvQueueReady', { detail: queue }));
 	});
 
+	// The space bar plays and pauses (FrameTrail listens for it on the document),
+	// so it must not scroll the page as well. Controls that use the key
+	// themselves keep it.
+	document.addEventListener('keydown', function(event) {
+		if (event.key !== ' ' || event.target.isContentEditable
+			|| event.target.closest('input, textarea, select, button, summary, [role="button"]')) { return; }
+		event.preventDefault();
+	});
+
 	$('#toggleAutoplayResults').click(function() {
 		if ($(this).hasClass('active')) {
 			$(this).removeClass('active');

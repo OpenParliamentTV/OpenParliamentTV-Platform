@@ -122,10 +122,14 @@
 		if (metadataIncluded || requestedChunks[chunk]) { return; }
 		requestedChunks[chunk] = true;
 
-		var params = window.location.search.split("?")[1],
-			url = config.dir.root + "/api/v1/search/media?fields=queue"
-				+ "&limit=" + CHUNK_SIZE + "&page=" + (chunk + 1)
-				+ (params ? "&" + params : "");
+		// Set, not appended: the address can carry the `page` of the result list
+		// the visitor came from, which would otherwise win over the chunk's own.
+		var params = new URLSearchParams(window.location.search);
+		params.set("fields", "queue");
+		params.set("limit", CHUNK_SIZE);
+		params.set("page", chunk + 1);
+
+		var url = config.dir.root + "/api/v1/search/media?" + params.toString();
 
 		fetch(url, { credentials: "same-origin", headers: { "Accept": "application/json" } })
 			.then(function (r) { return r.json(); })
@@ -226,6 +230,21 @@
 			.replace("{total}", queueTotal);
 	}
 
+	/**
+	 * Bring a row into view by scrolling the list alone. scrollIntoView() would
+	 * scroll the page along with it, down from the player to the queue.
+	 */
+	function scrollRowIntoList(row) {
+		var rowBox = row.getBoundingClientRect(),
+			listBox = listEl.getBoundingClientRect();
+
+		if (rowBox.top < listBox.top) {
+			listEl.scrollTop -= listBox.top - rowBox.top;
+		} else if (rowBox.bottom > listBox.bottom) {
+			listEl.scrollTop += rowBox.bottom - listBox.bottom;
+		}
+	}
+
 	function updateActiveRow() {
 		if (!listEl) { return; }
 
@@ -247,7 +266,7 @@
 		active.setAttribute("aria-current", "true");
 
 		if (!panel.classList.contains("collapsed")) {
-			active.scrollIntoView({ block: "nearest" });
+			scrollRowIntoList(active);
 		}
 	}
 
