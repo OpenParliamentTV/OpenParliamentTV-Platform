@@ -2260,6 +2260,19 @@ body.darkmode .searchSuggestionContainer .suggestionItem em {
     background: var(--border-color);
 }
 
+/* A month between two years: a shorter mark and a quieter name */
+.resultTimeline .monthLine {
+    position: absolute;
+    top: 0px;
+    height: 6px;
+    width: 1px;
+    background: var(--border-color);
+}
+
+.resultTimeline .monthLabel {
+    opacity: .6;
+}
+
 /* Timeline view of the results: the days the timeline shows, as a window on the bars (TimelineViz.placeWindow in timeline.js). On the search page the handles of the slider lie above it */
 .timelineWindow {
     position: absolute;

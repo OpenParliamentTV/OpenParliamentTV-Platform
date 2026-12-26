@@ -127,7 +127,8 @@ $electoralPeriodSessions = $structure["sessions"] ?? [];
 <script type="text/javascript" src="<?= $config["dir"]["root"] ?>/content/client/js/timeline.js?v=<?= $config["version"] ?>"></script>
 <script type="text/javascript">
 	$(document).ready( function() {
-		renderFilteredResultTimeline('.resultTimeline', { showElectoralPeriods: true });
+		// The bars show this electoral period alone
+		renderFilteredResultTimeline('.resultTimeline', { electoralPeriod: <?= json_encode($apiResult["data"]["id"], JSON_HEX_QUOT | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE) ?> });
 		// The headings of the session list name their month in the language of the page.
 		document.querySelectorAll('.structureGroup[data-month]').forEach(function(heading) {
 			var parts = heading.getAttribute('data-month').split('-');

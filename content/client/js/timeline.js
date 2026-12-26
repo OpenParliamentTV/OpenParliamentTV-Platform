@@ -20,6 +20,7 @@
      * @param {Function} options.onItemClick - Callback function when a timeline item is clicked
      * @param {boolean} options.showElectoralPeriods - Whether to show electoral periods
      * @param {Array} options.electoralPeriods - Electoral periods data
+     * @param {boolean} options.showMonths - Whether to name the year the bars start in at their beginning and to mark months between the years, as many as have room
      */
     function TimelineViz(options) {
         this.options = options || {};
@@ -34,6 +35,7 @@
         this.onItemClick = options.onItemClick || function() {};
         this.showElectoralPeriods = options.showElectoralPeriods || false;
         this.electoralPeriods = options.electoralPeriods || [];
+        this.showMonths = options.showMonths || false;
         
         this.init();
         this.setupResizeHandler();
@@ -253,6 +255,64 @@
             Object.keys(this.styles.yearLine).forEach(key => {
                 yearLines.style(key, this.styles.yearLine[key]);
             });
+        }
+
+        // Bars that cover so short a time that the years alone say little. The year they start in has no mark of its own, since its first day lies before them, so it stands at their beginning, unless the following year begins right there. Between the years stand months: every month, every third or every sixth, whichever has room for its name. January is the mark of its year, and a month that would lie under the year at the beginning is left out.
+        if (this.showMonths && containerWidth > 0 && diffDays > 0) {
+            var startLabelWidth = 40;
+            var followingYearLeft = (new Date(startYear + 1, 0, 1) - this.minDate) / oneDay / diffDays;
+            var showStartYear = followingYearLeft * containerWidth >= startLabelWidth;
+            if (showStartYear) {
+                yearTimeline.append("div")
+                    .attr("class", "yearLabel")
+                    .style("position", "absolute")
+                    .style("left", "0")
+                    .style("top", "3px")
+                    .text(startYear);
+            }
+
+            var monthWidth = containerWidth / (diffDays / 30.44);
+            var monthStep = [1, 3, 6].find(step => step * monthWidth >= 60);
+            var months = [];
+            if (monthStep) {
+                var monthLocale = document.documentElement.lang || undefined;
+                for (var monthYear = startYear; monthYear <= endYear; monthYear++) {
+                    for (var month = monthStep; month < 12; month += monthStep) {
+                        var firstDayOfMonth = new Date(monthYear, month, 1);
+                        var monthLeft = (firstDayOfMonth - this.minDate) / oneDay / diffDays;
+                        // Inside the bars, with room for the name before they end
+                        if (monthLeft <= 0 || (1 - monthLeft) * containerWidth < 30) {
+                            continue;
+                        }
+                        if (showStartYear && monthLeft * containerWidth < startLabelWidth) {
+                            continue;
+                        }
+                        months.push({
+                            leftPercent: 100 * monthLeft,
+                            label: firstDayOfMonth.toLocaleDateString(monthLocale, { month: 'short' })
+                        });
+                    }
+                }
+            }
+
+            yearTimeline.selectAll(".monthLabel")
+                .data(months)
+                .enter()
+                .append("div")
+                .attr("class", "yearLabel monthLabel")
+                .style("position", "absolute")
+                .style("left", d => d.leftPercent + "%")
+                .style("top", "3px")
+                .style("padding-left", "4px")
+                .style("white-space", "nowrap")
+                .text(d => d.label);
+
+            yearLinesContainer.selectAll(".monthLine")
+                .data(months)
+                .enter()
+                .append("div")
+                .attr("class", "monthLine")
+                .style("left", d => d.leftPercent + "%");
         }
 
         // Line 3: Electoral period timeline (fixed height, always visible)
@@ -487,7 +547,7 @@
     };
 
     /**
-     * Set up resize handler to recalculate curly braces on window resize
+     * Set up resize handler to recalculate curly braces and the months that have room on window resize
      */
     TimelineViz.prototype.setupResizeHandler = function() {
         var self = this;
@@ -496,7 +556,7 @@
         
         window.addEventListener('resize', function() {
             // Hide curly braces immediately when resize starts
-            if (!isResizing && self.container && self.showElectoralPeriods) {
+            if (!isResizing && self.container && (self.showElectoralPeriods || self.showMonths)) {
                 isResizing = true;
                 var svgContainer = self.container.querySelector('svg');
                 if (svgContainer) {
@@ -507,7 +567,7 @@
             // Debounce resize events to avoid excessive recalculations
             clearTimeout(resizeTimeout);
             resizeTimeout = setTimeout(function() {
-                if (self.container && self.showElectoralPeriods) {
+                if (self.container && (self.showElectoralPeriods || self.showMonths)) {
                     self.render();
                     // Show curly braces again after re-render
                     var svgContainer = self.container.querySelector('svg');
@@ -591,12 +651,54 @@
     document.addEventListener('shown.bs.tab', placeResultTimelineWindow);
 
     /**
+     * The first and the last day of one electoral period, for bars that show that period alone.
+     *
+     * A period without a start date starts on its first day with speeches. A period without an end date ends where the following one starts; the last period is the current one and runs until today, and one whose following period has no start date ends on its last day with speeches.
+     *
+     * @param {Array} electoralPeriods Electoral periods data from API response
+     * @param {string} id The id of the period
+     * @param {Array} timelineData The days with speeches, [{ date, count }]
+     * @returns {Object|null} { minDate, maxDate }, or null when the period is not among the given ones
+     */
+    function getElectoralPeriodRange(electoralPeriods, id, timelineData) {
+        var sortedPeriods = (Array.isArray(electoralPeriods) ? electoralPeriods : []).filter(function(ep) {
+            return !!ep.attributes;
+        }).sort(function(a, b) {
+            return (a.attributes.number || 0) - (b.attributes.number || 0);
+        });
+        var index = -1;
+        sortedPeriods.forEach(function(ep, i) {
+            if (ep.id === id) {
+                index = i;
+            }
+        });
+        if (index === -1) {
+            return null;
+        }
+
+        var days = timelineData.map(function(item) {
+            return item.date;
+        }).sort();
+        var isLast = index === sortedPeriods.length - 1;
+        var dateStart = sortedPeriods[index].attributes.dateStart || days[0] || null;
+        var dateEnd = sortedPeriods[index].attributes.dateEnd
+            || (isLast ? null : sortedPeriods[index + 1].attributes.dateStart || days[days.length - 1])
+            || null;
+        if (!dateStart || (!dateEnd && !isLast)) {
+            return null;
+        }
+
+        return { minDate: new Date(dateStart), maxDate: dateEnd ? new Date(dateEnd) : new Date() };
+    }
+
+    /**
      * Renders a filtered result timeline based on the provided selector
      * The element matching the selector must have data-filter-key and data-filter-value attributes
-     * 
+     *
      * @param {string} selector - CSS selector for the container element
      * @param {Object} options - Optional configuration options
      * @param {boolean} options.showElectoralPeriods - Whether to show electoral periods timeline
+     * @param {string} options.electoralPeriod - The id of an electoral period: the bars show that period alone, from its first to its last day, with the year it starts in at their beginning, months between the years and no electoral periods below them
      */
     window.renderFilteredResultTimeline = function(selector, options) {
         options = options || {};
@@ -700,21 +802,28 @@
                     // Function to initialize timeline with or without electoral periods
                     function initializeTimeline(electoralPeriodsData) {
                         try {
-                            var dynamicMinDate = calculateTimelineMinDate(electoralPeriodsData);
-                            // Where the first electoral periods have no dates, the bars start at the first day that has speeches
+                            // The bars of one electoral period show that period alone, the others every period up to today
+                            var periodRange = options.electoralPeriod ? getElectoralPeriodRange(electoralPeriodsData, options.electoralPeriod, timelineData) : null;
+                            var dynamicMinDate = periodRange ? periodRange.minDate : calculateTimelineMinDate(electoralPeriodsData);
+                            var dynamicMaxDate = periodRange ? periodRange.maxDate : new Date();
+                            // Where the first electoral periods have no dates, the bars start at the first day that has speeches. No day with speeches lies outside the bars
                             timelineData.forEach(function(item) {
                                 var day = new Date(item.date);
                                 if (day < dynamicMinDate) {
                                     dynamicMinDate = day;
                                 }
+                                if (day > dynamicMaxDate) {
+                                    dynamicMaxDate = day;
+                                }
                             });
-                            
+
                             timelineViz = new TimelineViz({
                                 container: containerElement,
                                 data: timelineData,
                                 minDate: dynamicMinDate,
-                                maxDate: new Date(),
-                                showElectoralPeriods: showElectoralPeriods,
+                                maxDate: dynamicMaxDate,
+                                showElectoralPeriods: showElectoralPeriods && !periodRange,
+                                showMonths: !!periodRange,
                                 electoralPeriods: electoralPeriodsData || []
                             });
                         } catch (error) {
@@ -741,7 +850,7 @@
 
                     // Get electoral periods from media search response if available
                     var electoralPeriodsData = [];
-                    if (showElectoralPeriods && response.meta && response.meta.attributes && response.meta.attributes.electoralPeriods) {
+                    if ((showElectoralPeriods || options.electoralPeriod) && response.meta && response.meta.attributes && response.meta.attributes.electoralPeriods) {
                         electoralPeriodsData = response.meta.attributes.electoralPeriods;
                     }
                     
