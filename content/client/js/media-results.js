@@ -545,7 +545,13 @@ function updateMediaList(query, targetSelector) {
     
     const manager = getMediaResultsManager(targetSelector, {
         mode: 'embedded',
-        view: 'grid'
+        view: 'grid',
+        // The days the timeline shows go to the window on the bars of the page, where it has them (timeline.js)
+        onTimelineRange: (from, to) => {
+            if (typeof window.updateResultTimelineWindow === 'function') {
+                window.updateResultTimelineWindow(targetSelector, from, to);
+            }
+        }
     });
     
     manager.loadResults(query, false);

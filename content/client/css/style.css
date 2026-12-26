@@ -2009,7 +2009,7 @@ body.darkmode .searchSuggestionContainer .suggestionItem em {
     background: var(--border-color);
 }
 
-/* Timeline view of the results: the days the timeline shows, as a window on the bars (placed by search.js). The handles of the slider lie above it */
+/* Timeline view of the results: the days the timeline shows, as a window on the bars (TimelineViz.placeWindow in timeline.js). On the search page the handles of the slider lie above it */
 .timelineWindow {
     position: absolute;
     top: -4px;

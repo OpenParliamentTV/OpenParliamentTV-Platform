@@ -342,6 +342,44 @@
                 }
             });
         }
+
+        // The window of the bars was emptied out of the container with the rest
+        if (this.windowMarker) {
+            this.container.appendChild(this.windowMarker);
+        }
+    };
+
+    /**
+     * Give the bars a window of their own: an element that lies on them and is put back whenever they are drawn again, which empties the container.
+     *
+     * @param {HTMLElement} marker The .timelineWindow element
+     */
+    TimelineViz.prototype.attachWindow = function(marker) {
+        this.windowMarker = marker;
+        this.container.appendChild(marker);
+    };
+
+    /**
+     * Place a window on the bars: the days a timeline view of the results has in view, which makes the bars the mini map of that timeline. A day lies where its bar does, the share of the days between the first and the last date of the bars.
+     *
+     * @param {HTMLElement} marker The .timelineWindow element, positioned against the top left corner of the bars
+     * @param {Array|null} range The first and the last day, [YYYY-MM-DD, YYYY-MM-DD], or null to hide the window
+     */
+    TimelineViz.prototype.placeWindow = function(marker, range) {
+        if (!range) {
+            marker.hidden = true;
+            return;
+        }
+        var oneDay = 24 * 60 * 60 * 1000;
+        var minDate = this.minDate;
+        var days = Math.round(Math.abs((minDate - this.maxDate) / oneDay));
+        var share = function(day) {
+            return Math.max(0, Math.min(1, Math.round((new Date(day) - minDate) / oneDay) / (days || 1)));
+        };
+        var left = share(range[0]), right = share(range[1]);
+        marker.style.left = (100 * left) + '%';
+        marker.style.width = (100 * (right - left)) + '%';
+        marker.hidden = false;
     };
 
     /**
@@ -515,6 +553,44 @@
     };
     
     /**
+     * The window on the bars of an entity page (renderFilteredResultTimeline): the days the timeline view of a result list of that page has in view. A page has several lists, one per tab, and each may be shown as a timeline, so the days are kept per list and the window shows those of the list that is in view.
+     */
+    var resultTimelineWindow = { viz: null, marker: null, ranges: {} };
+
+    function placeResultTimelineWindow() {
+        if (!resultTimelineWindow.viz || !resultTimelineWindow.marker) {
+            return;
+        }
+        var range = null;
+        Object.keys(resultTimelineWindow.ranges).forEach(function(source) {
+            var list = document.querySelector(source);
+            if (!range && list && list.offsetParent !== null) {
+                range = resultTimelineWindow.ranges[source];
+            }
+        });
+        resultTimelineWindow.viz.placeWindow(resultTimelineWindow.marker, range);
+    }
+
+    /**
+     * Called by the result lists of the page (updateMediaList in media-results.js) with the days their timeline shows, and with nulls when the timeline is gone.
+     *
+     * @param {string} source The selector of the container of the list
+     * @param {string|null} from The first day, YYYY-MM-DD
+     * @param {string|null} to The last day
+     */
+    window.updateResultTimelineWindow = function(source, from, to) {
+        if (from && to) {
+            resultTimelineWindow.ranges[source] = [from, to];
+        } else {
+            delete resultTimelineWindow.ranges[source];
+        }
+        placeResultTimelineWindow();
+    };
+
+    // Another tab, another list
+    document.addEventListener('shown.bs.tab', placeResultTimelineWindow);
+
+    /**
      * Renders a filtered result timeline based on the provided selector
      * The element matching the selector must have data-filter-key and data-filter-value attributes
      * 
@@ -643,6 +719,17 @@
                             });
                         } catch (error) {
                             console.error('Error initializing TimelineViz:', error);
+                        }
+
+                        // The window of the timeline view lies on the bars
+                        if (timelineViz) {
+                            var windowMarker = document.createElement('div');
+                            windowMarker.className = 'timelineWindow';
+                            windowMarker.hidden = true;
+                            timelineViz.attachWindow(windowMarker);
+                            resultTimelineWindow.viz = timelineViz;
+                            resultTimelineWindow.marker = windowMarker;
+                            placeResultTimelineWindow();
                         }
                         
                         // Hide the loading indicator if it exists

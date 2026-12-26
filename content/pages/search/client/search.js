@@ -747,25 +747,17 @@ function updateTimelineWindow(from, to) {
     placeTimelineWindow();
 }
 
-// The window lies on the bars as they are drawn (TimelineViz.render): a day is the share of the days between the first and the last date of the bars
+// The window lies on the bars as they are drawn (TimelineViz.placeWindow)
 function placeTimelineWindow() {
     var marker = document.getElementById('timelineWindow');
     if (!marker) {
         return;
     }
-    if (!timelineWindowRange || !timelineViz) {
+    if (!timelineViz) {
         marker.hidden = true;
         return;
     }
-    var oneDay = 24 * 60 * 60 * 1000;
-    var days = Math.round(Math.abs((timelineViz.minDate - timelineViz.maxDate) / oneDay));
-    var share = function(day) {
-        return Math.max(0, Math.min(1, Math.round((new Date(day) - timelineViz.minDate) / oneDay) / (days || 1)));
-    };
-    var left = share(timelineWindowRange[0]), right = share(timelineWindowRange[1]);
-    marker.style.left = (100 * left) + '%';
-    marker.style.width = (100 * (right - left)) + '%';
-    marker.hidden = false;
+    timelineViz.placeWindow(marker, timelineWindowRange);
 }
 
 function updateFactionChart() {
