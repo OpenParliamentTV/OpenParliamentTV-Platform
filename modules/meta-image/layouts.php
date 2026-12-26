@@ -94,7 +94,7 @@ return [
     // Footer: speech count (left) + OPTV mark & wordmark (right) over a divider.
     'footer' => [
         'baselineY'     => 578,
-        'dividerY'      => 508,
+        'dividerY'      => 492,
         'countSize'     => 30,
         'wordmarkSize'  => 30,
         'markHeight'    => 80,
