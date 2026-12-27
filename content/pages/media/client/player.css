@@ -77,11 +77,12 @@ main#content:is(:fullscreen, :-webkit-full-screen) .frametrail-body {
 	/* Small screens: let the player grow taller than the viewport so the
 	   annotation/resource area can sit below the video + transcript and the page
 	   scrolls down to reach it (see the @container ft-root breakout below).
-	   min-height keeps the old fixed size as the floor when nothing is below. */
+	   min-height keeps the size of the video + transcript + controls block (see
+	   .playerContainer below) as the floor when nothing is below. */
 	.frametrail-body {
 		height: auto;
-		min-height: calc(100vh - 245px);
-		min-height: calc(var(--vh, 1vh) * 100 - 245px);
+		min-height: calc(100vh - 255px);
+		min-height: calc(var(--vh, 1vh) * 100 - var(--player-top, 208px) - var(--bottom-bar-space, 0px));
 	}
 }
 
@@ -552,6 +553,17 @@ main#content:is(:fullscreen, :-webkit-full-screen) .playerHeader {
 		width: 52px !important;
 		height: 52px !important;
 		flex-basis: 52px !important;
+	}
+}
+/* Where the player grows with its content (see .frametrail-body above), the
+   video + transcript + controls block ends where the window does, or above the
+   bar the controls of the header form along its bottom edge
+   (--bottom-bar-space, style.css). Where the player begins depends on the
+   lines the title takes, so player.js measures it (--player-top). */
+@media (max-width: 768px) {
+	main#content:not(:fullscreen) .playerContainer {
+		height: calc(var(--vh, 1vh) * 100 - var(--player-top, 208px) - var(--bottom-bar-space, 0px));
+		min-height: 300px;
 	}
 }
 @media (min-width:992px) {
@@ -1126,11 +1138,58 @@ body {
     .queuePanel.collapsed {
         transform: translateY(100%);
     }
+
+    /* The open sheet shades the rest of the page, which takes no input then.
+       The header lies above everything else on the page, so its top row
+       carries a piece of the same shade itself; the bar of the controls stays
+       as it is. */
+    .queueBackdrop,
+    body:has(#queuePanel) header .navbar::after {
+        content: "";
+        display: block;
+        inset: 0;
+        background: rgba(0, 0, 0, .5);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity .3s ease, visibility 0s .3s;
+    }
+
+    .queueBackdrop {
+        position: fixed;
+        z-index: 19; /* below the sheet */
+        touch-action: none;
+    }
+
+    body:has(#queuePanel) header .navbar::after {
+        position: absolute;
+    }
+
+    #queuePanel:not(.collapsed):not([hidden]) + .queueBackdrop,
+    body:has(#queuePanel:not(.collapsed):not([hidden])) header .navbar::after {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity .3s ease;
+    }
+
+    /* The shadow of the header would lie on the shade as a bright line */
+    body:has(#queuePanel:not(.collapsed):not([hidden])) header .navbar {
+        box-shadow: none;
+    }
+}
+
+@media (min-width: 768px) {
+    .queueBackdrop {
+        display: none;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .queuePanel,
-    .queuePanel.collapsed {
+    .queuePanel.collapsed,
+    .queueBackdrop,
+    #queuePanel:not(.collapsed):not([hidden]) + .queueBackdrop,
+    body:has(#queuePanel) header .navbar::after,
+    body:has(#queuePanel:not(.collapsed):not([hidden])) header .navbar::after {
         transition: none;
     }
 }

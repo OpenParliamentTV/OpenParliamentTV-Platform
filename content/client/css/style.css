@@ -312,8 +312,13 @@ body {
         margin-left: auto;
     }
 
+    /* What the bar takes from the height of the window, for whatever fits itself into that height */
+    body:has(header .navbarCenterOptions) {
+        --bottom-bar-space: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px));
+    }
+
     body:has(header .navbarCenterOptions) footer {
-        padding-bottom: calc(10px + var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px));
+        padding-bottom: calc(10px + var(--bottom-bar-space));
     }
 }
 

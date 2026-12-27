@@ -13,9 +13,11 @@
     // fullscreenTarget. Out here the panel survives navigation (it only
     // re-highlights) and stays out of the way in fullscreen. It is fixed to an
     // edge of the window (player.css): a column at the right on a wide screen,
-    // a sheet above the bar of the controls on a phone.
+    // a sheet above the bar of the controls on a phone, where the element
+    // behind it shades the rest of the page while the sheet is open.
     if ($isResult && !empty($config["allow"]["playlists"])): ?>
     <section id="queuePanel" class="queuePanel collapsed" hidden></section>
+    <div class="queueBackdrop"></div>
     <?php endif; ?>
     <script src="https://cdn.jsdelivr.net/npm/@frametrail/frametrail@v1.5.7/frametrail.min.js"></script>
     <script type="text/javascript" src="<?= $config["dir"]["root"] ?>/content/pages/media/client/player.js?v=<?= $config["version"] ?>"></script>

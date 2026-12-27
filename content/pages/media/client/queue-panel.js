@@ -380,6 +380,13 @@
 		if (panel.hidden || !event.target.closest) { return; }
 
 		var toggle = event.target.closest("#toggleQueuePanel, .queuePanelToggle");
+		// The open sheet shades the rest of the page, and a tap on the shade
+		// closes it. The piece on the top row of the header belongs to the
+		// navbar itself, which is what such a tap arrives at.
+		if (!toggle && phone.matches && !panel.classList.contains("collapsed")
+				&& event.target.matches(".queueBackdrop, header .navbar")) {
+			toggle = event.target;
+		}
 		if (!toggle) { return; }
 		event.preventDefault();
 

@@ -203,10 +203,35 @@ function updatePrevNext() {
 	}));
 }
 
+/**
+ * On a small screen the player ends where the window does (player.css), so its
+ * height follows from where it begins: below its title and tabs, and the title
+ * takes as many lines as it needs. That distance from the top of the page goes
+ * to the stylesheet as --player-top, measured anew whenever the title and tabs
+ * change their size. They are replaced with every speech, hence the call from
+ * updatePlayer().
+ */
+var playerTopObserver = null;
+
+function watchPlayerTop() {
+	var head = document.querySelector('.playerHeader');
+	if (!head || !window.ResizeObserver) { return; }
+
+	if (playerTopObserver) { playerTopObserver.disconnect(); }
+	playerTopObserver = new ResizeObserver(function() {
+		// Fullscreen lays the player out by itself and moves the title
+		if (document.fullscreenElement || document.webkitFullscreenElement) { return; }
+		var top = head.getBoundingClientRect().bottom + window.scrollY;
+		document.documentElement.style.setProperty('--player-top', Math.round(top) + 'px');
+	});
+	playerTopObserver.observe(head);
+}
+
 function updatePlayer() {
 
 	//console.log(playerData);
 	$('#content').removeClass('ready');
+	watchPlayerTop();
 
 	if (window.OPTV_Player && typeof window.OPTV_Player.destroy == "function") {
 		window.OPTV_Player.destroy();
