@@ -5,8 +5,8 @@
  * names, same date and duration formatting, so a card built here is
  * indistinguishable from one the server rendered. Change the two together.
  *
- * Used by the player's queue panel and the notifications list, which both
- * assemble their cards after the page has loaded. Input is the flat queue node
+ * Used by the player's queue panel, which assembles its cards after the page
+ * has loaded. Input is the flat queue node
  * mediaQueueNode() produces (modules/entities/media.php) — a node without
  * `attributes` renders as a placeholder shell, which is what lets the queue put
  * rows on screen before their metadata has been paged in.

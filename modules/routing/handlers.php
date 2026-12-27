@@ -500,12 +500,133 @@ function pageStatistics(array $routeData, array $params, Engine $plates): void
 }
 
 // =====================================================================
+// NOTIFICATIONS
+// =====================================================================
+
+/** How many of the speeches an alert found the notifications page shows at once: the new ones before "show all", and the earlier ones each time they are asked for. The first is two rows of the grid at its widest. */
+const OPTV_NOTIFICATIONS_INITIAL = 8;
+const OPTV_NOTIFICATIONS_BATCH = 24;
+/** "Show all" brings the rest of the new speeches in one go, up to this many. */
+const OPTV_NOTIFICATIONS_MAX = 200;
+
+/**
+ * The search hits for a list of speeches, in the order of the list, with the passages that match the query of the alert that found them. One search for the whole list. A speech the search does not return (it is no longer public) is left out.
+ */
+function pageNotificationHits(array $criteria, array $mediaIDs): array
+{
+    if (!$mediaIDs) {
+        return [];
+    }
+
+    $request = ['action' => 'search', 'itemType' => 'media', 'id' => implode(',', $mediaIDs), 'limit' => count($mediaIDs)];
+    if (!empty($criteria['q'])) {
+        $request['q'] = $criteria['q'];
+    }
+
+    $result = apiV1($request);
+    if (($result['meta']['requestStatus'] ?? '') !== 'success') {
+        return [];
+    }
+
+    $hits = [];
+    foreach ($result['data'] as $hit) {
+        $hits[$hit['id']] = $hit;
+    }
+
+    return array_values(array_filter(array_map(fn ($mediaID) => $hits[$mediaID] ?? null, $mediaIDs)));
+}
+
+/**
+ * The notifications page: the unread messages, and below them every alert that found something new, with its new speeches as cards.
+ */
+function pageNotifications(array $routeData, array $params, Engine $plates): void
+{
+    if (empty($GLOBALS['config']['allow']['notifications'])) {
+        pageRender404($plates);
+        return;
+    }
+
+    require_once(__DIR__ . '/../database/connections.php');
+    require_once(__DIR__ . '/../notifications/inbox.php');
+
+    $userID = notificationCurrentUserId();
+    $groups = [];
+    $messages = [];
+
+    try {
+        $db = optvDbConnection('platform');
+        $messages = notificationGetMessages($userID, 20, $db);
+        foreach (notificationGetAlertGroups($userID, $db) as $group) {
+            $group['hits'] = pageNotificationHits(
+                $group['criteria'],
+                notificationGetGroupMediaIDs($userID, $group['alertID'], false, OPTV_NOTIFICATIONS_INITIAL, 0, $db)
+            );
+            $groups[] = $group;
+        }
+    } catch (Exception $e) {
+        error_log('pageNotifications: ' . $e->getMessage());
+    }
+
+    optvRenderPage($plates, 'pages/notifications/page', [
+        'page' => 'notifications',
+        'pageType' => 'default',
+        'pageTitle' => L::notifications(),
+        'pageBreadcrumbs' => [['label' => L::notifications()]],
+        'groups' => $groups,
+        'messages' => $messages,
+    ]);
+}
+
+/**
+ * More of the speeches one alert found, as bare cards for the notifications page to append: the rest of the new ones (`read=0`, from `offset` on) or the next batch of the earlier ones (`read=1`).
+ */
+function pageNotificationItems(array $routeData, array $params, Engine $plates): void
+{
+    if (empty($GLOBALS['config']['allow']['notifications'])) {
+        http_response_code(404);
+        return;
+    }
+
+    require_once(__DIR__ . '/../database/connections.php');
+    require_once(__DIR__ . '/../notifications/inbox.php');
+
+    $userID = notificationCurrentUserId();
+    $alertID = (int)($_GET['alertID'] ?? 0);
+    $read = !empty($_GET['read']);
+    $offset = max(0, (int)($_GET['offset'] ?? 0));
+    $hits = [];
+    $criteria = [];
+
+    try {
+        $db = optvDbConnection('platform');
+        // The criteria come with the group, and so does the check that the alert is one of this user's.
+        $alertRow = $db->getRow(
+            'SELECT AlertCriteria FROM ?n WHERE AlertID = ?i AND AlertUserID = ?i',
+            $GLOBALS['config']['platform']['sql']['tbl']['Alert'], $alertID, $userID
+        );
+        $criteria = $alertRow ? (json_decode($alertRow['AlertCriteria'], true) ?: []) : [];
+        $hits = pageNotificationHits($criteria, notificationGetGroupMediaIDs(
+            $userID, $alertID, $read, $read ? OPTV_NOTIFICATIONS_BATCH : OPTV_NOTIFICATIONS_MAX, $offset, $db
+        ));
+    } catch (Exception $e) {
+        error_log('pageNotificationItems: ' . $e->getMessage());
+        http_response_code(503);
+        return;
+    }
+
+    echo $plates->render('pages/notifications/components/speech-cards', [
+        'hits' => $hits,
+        'criteria' => $criteria,
+    ]);
+}
+
+// =====================================================================
 // ADMIN LIST / SIMPLE MANAGE PAGES
 // =====================================================================
 
 /**
- * Admin and manage list pages (and the entity-typed alerts / notifications
- * pages). Title, template, pageType and breadcrumbs come from a per-page map.
+ * Admin and manage list pages (and the entity-typed alerts page). Title,
+ * template, pageType and breadcrumbs come from a per-page map.
  */
 function pageAdmin(array $routeData, array $params, Engine $plates): void
 {
@@ -525,7 +646,6 @@ function pageAdmin(array $routeData, array $params, Engine $plates): void
         'manage-users' => ['pages/manage/users/page', L::manageUsers(), 'admin', 'home'],
         'manage-alerts' => ['pages/manage/alerts/page', L::alertManageTitle(), 'entity', 'home'],
         'manage-playlists' => ['pages/manage/playlists/page', L::playlistManageTitle(), 'entity', 'home'],
-        'notifications' => ['pages/notifications/page', L::notifications(), 'entity', null],
     ];
 
     if (!isset($map[$page])) {

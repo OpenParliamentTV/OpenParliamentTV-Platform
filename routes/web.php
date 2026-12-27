@@ -70,7 +70,8 @@ return function (RouteCollector $r) {
     // Entity-typed manage pages: public at the auth gate, but the module enforces
     // login on the data itself (notifications additionally needs a session here).
     $get('/manage/alerts', 'pageAdmin', 'manage-alerts');
-    $get('/notifications', 'pageAdmin', 'notifications', 'public', ['requireLogin' => true]);
+    $get('/notifications', 'pageNotifications', 'notifications', 'public', ['requireLogin' => true]);
+    $get('/notifications/items', 'pageNotificationItems', 'notifications', 'public', ['requireLogin' => true]);
     $get('/manage/playlists', 'pageAdmin', 'manage-playlists', 'public', ['requireLogin' => true]);
 
     // A playlist is addressed only by its share token, and the handler 404s

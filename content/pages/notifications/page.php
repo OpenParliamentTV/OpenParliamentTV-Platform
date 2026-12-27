@@ -1,288 +1,94 @@
 <?php defined('OPTV') or die(); ?>
-<?php $this->layout('layout/admin') ?>
-<?php 
+<?php $this->layout('layout/default') ?>
+<?php
+/**
+ * The notifications page, organised by alert: the unread messages, and below them every alert that found something new, with its new speeches as cards.
+ *
+ * Nothing here is ticked off one by one. A speech is read once it has been opened; an alert and the page each have one "mark as read". Speeches that have been read leave the grid and can be brought back below it.
+ *
+ * @var array[] $groups    The alerts with unread notifications (notificationGetAlertGroups()), each with the `hits` of its first new speeches
+ * @var array[] $messages  The unread messages (notification rows)
+ */
 
-    require_once(__DIR__ . '/../../../api/v1/modules/notification.php');
-    $resp = notificationList(["limit" => 100]);
-    $items = ($resp["meta"]["requestStatus"] === "success") ? $resp["data"] : [];
+require_once(__DIR__ . '/../../../modules/utilities/security.php');
+require_once(__DIR__ . '/../../../modules/notifications/inbox.php');
 
-    $notificationRows = array_map(function ($n) {
-        $a = $n["attributes"];
-        return [
-            "id" => $n["id"],
-            "title" => $a["title"],
-            "body" => $a["body"],
-            "link" => $a["link"],
-            "read" => $a["read"],
-            "created" => $a["created"],
-            "notificationType" => $a["notificationType"],
-            "mediaID" => $a["mediaID"] ?? null,
-            "parliament" => $a["parliament"] ?? null,
-            "alertCriteria" => $a["alertCriteria"] ?? null,
-        ];
-    }, $items);
-
-
-    // Bulk action toolbar, repeated in each tab (scope = closest .tab-pane).
-    $bulkToolbar = function () { ?>
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-            <button type="button" class="btn btn-sm btn-outline-primary bulk-mark-read" disabled><span class="icon-ok me-1"></span><?= L::markRead(); ?></button>
-            <button type="button" class="btn btn-sm btn-outline-primary bulk-mark-unread" disabled><span class="icon-eye me-1"></span><?= L::markUnread(); ?></button>
-            <button type="button" class="btn btn-sm btn-outline-primary bulk-delete" disabled><span class="icon-trash me-1"></span><?= L::delete(); ?></button>
-            <a href="#" class="btn btn-sm btn-outline ms-auto bulk-mark-all-read"><?= L::notificationMarkAllRead(); ?></a>
-        </div>
-    <?php };
+// A message links to wherever its author pointed it; only a web address or a path on this site becomes a link.
+$safeLink = function ($url) {
+	$url = (string)$url;
+	return ($url !== '' && ($url[0] === '/' || preg_match('~^https?://~i', $url))) ? $url : null;
+};
 ?>
-<main class="container-fluid subpage">
-    <div class="row" style="position: relative; z-index: 1">
-        <div class="col-12">
-            <h2 class="mb-3"><?= L::notifications(); ?></h2>
-            <ul class="nav nav-tabs" role="tablist">
-                <li class="nav-item" role="presentation">
-                    <a class="nav-link active" id="alerts-tab" data-bs-toggle="tab" data-bs-target="#tab-alerts" role="tab" aria-controls="tab-alerts" aria-selected="true"><span class="icon-bell-fill me-1"></span><?= L::notificationFilterAlerts(); ?></a>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <a class="nav-link" id="messages-tab" data-bs-toggle="tab" data-bs-target="#tab-messages" role="tab" aria-controls="tab-messages" aria-selected="false"><span class="icon-mail-alt me-1"></span><?= L::notificationFilterMessages(); ?></a>
-                </li>
-            </ul>
-            <div class="tab-content">
-                <div class="tab-pane bg-white fade show active" id="tab-alerts" role="tabpanel" aria-labelledby="alerts-tab">
-                    <?php $bulkToolbar(); ?>
-                    <table id="alertsNotifTable"></table>
-                </div>
-                <div class="tab-pane bg-white fade" id="tab-messages" role="tabpanel" aria-labelledby="messages-tab">
-                    <?php $bulkToolbar(); ?>
-                    <table id="messagesNotifTable"></table>
-                </div>
-            </div>
-        </div>
-    </div>
+<main class="container-fluid subpage notificationsPage">
+
+	<div class="notificationsHeader">
+		<h2><?= L::notifications(); ?></h2>
+		<div class="notificationsActions">
+			<?php if ($groups || $messages): ?>
+			<button type="button" class="btn btn-sm btn-outline-primary" id="notificationsMarkAllRead"><span class="icon-ok me-1"></span><?= L::notificationMarkAllRead(); ?></button>
+			<?php endif; ?>
+			<a class="btn btn-sm btn-outline-primary" href="<?= $config["dir"]["root"] ?>/manage/alerts"><span class="icon-bell-fill me-1"></span><?= L::alertManageTitle(); ?></a>
+		</div>
+	</div>
+
+	<?php if (!$groups && !$messages): ?>
+	<p class="notificationsEmpty"><?= L::notificationNone(); ?></p>
+	<?php endif; ?>
+
+	<?php if ($messages): ?>
+	<div class="notificationMessages">
+		<?php foreach ($messages as $message):
+			$messageLink = $safeLink($message["NotificationLink"]);
+		?>
+		<div class="notificationMessage" data-id="<?= hAttr($message["NotificationID"]) ?>">
+			<span class="icon-mail-alt" aria-hidden="true"></span>
+			<div class="notificationMessageText">
+				<h3><?php if ($messageLink): ?><a href="<?= hAttr($messageLink) ?>"><?= h($message["NotificationTitle"]) ?></a><?php else: ?><?= h($message["NotificationTitle"]) ?><?php endif; ?></h3>
+				<?php if (!empty($message["NotificationBody"])): ?>
+				<div><?= h($message["NotificationBody"]) ?></div>
+				<?php endif; ?>
+			</div>
+			<div class="notificationMessageDate"><?= h(date("d.m.Y", strtotime($message["NotificationCreated"]))) ?></div>
+			<button type="button" class="btn btn-sm btn-outline-primary notificationMessageRead" title="<?= hAttr(L::markRead()) ?>" aria-label="<?= hAttr(L::markRead()) ?>"><span class="icon-ok"></span></button>
+		</div>
+		<?php endforeach; ?>
+	</div>
+	<?php endif; ?>
+
+	<?php foreach ($groups as $group):
+		$shown = count($group["hits"]);
+		// The whole of what the alert finds, newest first, which is where its new speeches are.
+		$playUrl = alertCriteriaSearchUrl($group["criteria"], ["sort" => "date-desc", "playresults" => 1]);
+	?>
+	<section class="notificationGroup" id="alert-<?= hAttr($group["alertID"]) ?>" data-alert-id="<?= hAttr($group["alertID"]) ?>" data-unread="<?= hAttr($group["unread"]) ?>" data-read="<?= hAttr($group["read"]) ?>" data-shown="<?= hAttr(OPTV_NOTIFICATIONS_INITIAL) ?>">
+		<div class="notificationGroupHeader">
+			<div class="notificationCriteria" data-criteria="<?= hAttr(json_encode($group["criteria"], JSON_UNESCAPED_UNICODE)) ?>"></div>
+			<div class="notificationGroupCount"><?= str_replace('{count}', '<strong>'.h($group["unread"]).'</strong>', L::notificationNewCount()) ?></div>
+			<div class="notificationGroupActions">
+				<?php if (!empty($group["criteria"])): ?>
+				<a class="btn btn-sm btn-primary rounded-pill" href="<?= hAttr($playUrl) ?>"><?= L::playlistPlayAll(); ?><span class="icon-play-1 ms-1"></span></a>
+				<?php endif; ?>
+				<button type="button" class="btn btn-sm btn-outline-primary notificationGroupRead"><span class="icon-ok me-1"></span><?= L::markRead(); ?></button>
+			</div>
+		</div>
+
+		<div class="resultList notificationNew row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4">
+			<?php $this->insert('pages/notifications/components/speech-cards', ['hits' => $group["hits"], 'criteria' => $group["criteria"]]) ?>
+		</div>
+		<?php if ($group["unread"] > 3): /* The button stands wherever the grid holds back some of its cards: always when there are more than it was given, and on a narrow screen from the fourth on */ ?>
+		<div class="notificationGroupMore notificationMoreNew<?= ($group["unread"] <= $shown) ? ' allLoaded' : '' ?>">
+			<button type="button" class="btn btn-sm btn-outline-primary notificationShowAll"><?= h(str_replace('{count}', $group["unread"], L::notificationShowAll())) ?></button>
+		</div>
+		<?php endif; ?>
+
+		<div class="resultList notificationEarlier row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4"></div>
+		<?php if ($group["read"] > 0): ?>
+		<div class="notificationGroupMore">
+			<button type="button" class="btn btn-sm notificationShowEarlier" data-label="<?= hAttr(L::notificationEarlier()) ?>"><?= h(str_replace('{count}', $group["read"], L::notificationEarlier())) ?></button>
+		</div>
+		<?php endif; ?>
+	</section>
+	<?php endforeach; ?>
+
 </main>
-
-<script type="text/javascript">
-$(function () {
-    var LANG = "<?= $lang ?>";
-    var notificationData = <?= json_encode($notificationRows, JSON_HEX_QUOT | JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
-    var labels = (typeof localizedLabels !== "undefined" && localizedLabels) ? localizedLabels : {};
-    var api = (config.dir.root || "") + "/api/v1";
-    var root = config.dir.root || "";
-    function t(k, f) { return labels[k] || f || k; }
-
-    var alertData = notificationData.filter(function (r) { return r.notificationType === 'alert'; });
-    var messageData = notificationData.filter(function (r) { return r.notificationType !== 'alert'; });
-
-    function escapeHtml(s) {
-        return String(s == null ? "" : s)
-            .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-    }
-    function safeHref(url) {
-        if (!url) { return null; }
-        var s = String(url);
-        if (s.charAt(0) === "/") { return s; }
-        if (/^https?:\/\//i.test(s)) { return s; }
-        return null;
-    }
-    function post(path) { return fetch(api + path, { method: "POST", credentials: "same-origin" }).then(function (r) { return r.json(); }); }
-
-    // Messages "Date" column: locale datetime (like the manage tables).
-    function fmtDateTime(v) { return v ? new Date(v).toLocaleString(LANG) : "-"; }
-
-    // ---- Alerts: the "Redebeitrag" cell ----
-    // Rendered as the platform's shared speech card, so the speech reads here
-    // exactly as it does in the search results. The hit is lazily fetched per
-    // row from the search API for the matched sentences (_finds), which carry
-    // the timecoded links into the speech.
-    function buildMediaCard(it, row) {
-        var mid = row.mediaID;
-        var node = it
-            ? OptvMediaItem.fromSearchHit(it)
-            // No hit to show — the alert's own title is all we have of the speech.
-            : { type: "media", id: mid || "", attributes: { dateStart: row.created, speaker: row.title || "" }, segments: null };
-
-        var q = (row.alertCriteria && row.alertCriteria.q) ? ("q=" + encodeURIComponent(row.alertCriteria.q)) : "";
-        var href = mid ? (root + "/media/" + encodeURIComponent(mid) + "?" + q) : (safeHref(row.link) || "#");
-
-        return OptvMediaItem.build(node, {
-            href: href,
-            snippetHrefBase: href,
-            // A table cell, not a grid column.
-            classes: "",
-            snippets: (it && it._finds) ? it._finds.slice(0, 3) : null
-        }).outerHTML;
-    }
-
-    // Cache rendered media-card HTML per row so re-renders (e.g. after mark-read,
-    // which re-runs the cell formatter) repopulate instantly instead of re-fetching
-    // or being left blank.
-    var mediaCellCache = {};
-    var mediaCellLoading = {};
-    function loadAlertCells() {
-        // Criteria chips + lazily-loaded media cards for the currently rendered rows.
-        if (window.CriteriaChips) {
-            alertData.forEach(function (row) {
-                if (row.alertCriteria) {
-                    CriteriaChips.render(row.alertCriteria, '.alertCriteriaCell[data-id="' + row.id + '"]', { editable: false });
-                }
-            });
-        }
-        alertData.forEach(function (row) {
-            var cell = document.querySelector('.alertMediaCell[data-id="' + row.id + '"]');
-            if (!cell) { return; }
-            if (mediaCellCache[row.id] != null) { cell.innerHTML = mediaCellCache[row.id]; return; }
-            if (mediaCellLoading[row.id]) { return; }
-            mediaCellLoading[row.id] = true;
-            var fill = function (it) { mediaCellCache[row.id] = buildMediaCard(it, row); cell.innerHTML = mediaCellCache[row.id]; };
-            if (!row.mediaID) { fill(null); return; }
-            var q = (row.alertCriteria && row.alertCriteria.q) ? ("&q=" + encodeURIComponent(row.alertCriteria.q)) : "";
-            fetch(api + "/search/media?id=" + encodeURIComponent(row.mediaID) + q + "&limit=1", { credentials: "same-origin" })
-                .then(function (r) { return r.json(); })
-                .then(function (res) { fill((res && res.data && res.data[0]) || null); })
-                .catch(function () { fill(null); });
-        });
-    }
-
-    var formatters = {
-        titleFormatter: function (value, row) {
-            var href = safeHref(row.link);
-            var title = escapeHtml(row.title);
-            return href
-                ? '<a class="notif-link" href="' + escapeHtml(href) + '" data-id="' + escapeHtml(row.id) + '">' + title + '</a>'
-                : title;
-        },
-        dateFormatter: function (value) { return fmtDateTime(value); },
-        criteriaFormatter: function (value, row) {
-            return '<div class="alertCriteriaCell" data-id="' + escapeHtml(row.id) + '"></div>';
-        },
-        mediaFormatter: function (value, row) {
-            return '<div class="alertMediaCell" data-id="' + escapeHtml(row.id) + '"></div>';
-        }
-    };
-
-    // Per-row action buttons (manage/alerts style). `withView` adds a link to the speech.
-    function makeOperateFormatter(withView) {
-        return function (value, row) {
-            var html = '<div class="list-group list-group-horizontal">';
-            if (withView) {
-                var href = safeHref(row.link);
-                if (href) {
-                    html += '<a class="list-group-item list-group-item-action notif-view" title="' + t("view", "View") + '" href="' + escapeHtml(href) + '"><span class="icon-play-1"></span></a>';
-                }
-            }
-            html += row.read
-                ? '<a class="list-group-item list-group-item-action notif-toggle-read" title="' + t("markUnread", "Mark as unread") + '" href="javascript:void(0)"><span class="icon-eye"></span></a>'
-                : '<a class="list-group-item list-group-item-action notif-toggle-read" title="' + t("markRead", "Mark as read") + '" href="javascript:void(0)"><span class="icon-ok"></span></a>';
-            html += '<a class="list-group-item list-group-item-action notif-delete" title="' + t("delete", "Delete") + '" href="javascript:void(0)"><span class="icon-trash"></span></a>';
-            html += '</div>';
-            return html;
-        };
-    }
-
-    var operateEvents = {
-        'click .notif-toggle-read': function (e, value, row) {
-            var $t = $(e.target).closest('table');
-            var action = row.read ? 'markUnread' : 'markRead';
-            post("/notification/" + action + "?id=" + encodeURIComponent(row.id)).then(function () {
-                $t.bootstrapTable('updateByUniqueId', { id: row.id, row: { read: !row.read } });
-            });
-        },
-        'click .notif-delete': function (e, value, row) {
-            if (!confirm(t("alertConfirmDelete", "Delete?"))) { return; }
-            var $t = $(e.target).closest('table');
-            post("/notification/delete?id=" + encodeURIComponent(row.id)).then(function () {
-                $t.bootstrapTable('removeByUniqueId', row.id);
-            });
-        }
-    };
-
-    var linkEvents = {
-        'click .notif-link': function (e, value, row) {
-            post("/notification/markRead?id=" + encodeURIComponent(row.id));
-        }
-    };
-
-    // ---- Tables ----
-    var $alerts = $('#alertsNotifTable');
-    var $messages = $('#messagesNotifTable');
-    var commonOpts = {
-        classes: "table table-striped",
-        locale: LANG,
-        search: true,
-        searchAlign: "left",
-        pagination: true,
-        pageSize: 25,
-        pageList: [10, 25, 50, 100, 'all'],
-        escape: true,
-        uniqueId: 'id',
-        sortName: 'created',
-        sortOrder: 'desc',
-        rowStyle: function (row) { return row.read ? {} : { classes: 'fw-bolder' }; }
-    };
-
-    $alerts.bootstrapTable($.extend({}, commonOpts, {
-        data: alertData,
-        onPostBody: loadAlertCells,
-        columns: [
-            {field: 'id', visible: false},
-            {checkbox: true},
-            {field: 'criteria', title: '<?= L::alertCriteria(); ?>', formatter: formatters.criteriaFormatter, width: 30, widthUnit: '%'},
-            {field: 'media', title: '<?= L::speech(); ?>', formatter: formatters.mediaFormatter},
-            {field: 'operate', title: '<?= L::actions(); ?>', formatter: makeOperateFormatter(true), events: operateEvents, class: 'minWidthColumn'}
-        ]
-    }));
-
-    $messages.bootstrapTable($.extend({}, commonOpts, {
-        data: messageData,
-        columns: [
-            {field: 'id', visible: false},
-            {checkbox: true},
-            {field: 'title', sortable: true, title: '<?= L::title(); ?>', formatter: formatters.titleFormatter, events: linkEvents},
-            {field: 'body', sortable: true, title: '<?= L::notificationMessage(); ?>'},
-            {field: 'created', sortable: true, title: '<?= L::date(); ?>', formatter: formatters.dateFormatter},
-            {field: 'operate', title: '<?= L::actions(); ?>', formatter: makeOperateFormatter(false), events: operateEvents, class: 'minWidthColumn'}
-        ]
-    }));
-
-    // ---- Bulk selection + actions (per tab pane) ----
-    function paneTable(el) { return $(el).closest('.tab-pane').find('table'); }
-    function selectionIds($t) { return $t.bootstrapTable('getSelections').map(function (r) { return r.id; }); }
-    function refreshBulk($t) {
-        var n = selectionIds($t).length;
-        $t.closest('.tab-pane').find('.bulk-mark-read, .bulk-mark-unread, .bulk-delete').prop('disabled', n === 0);
-    }
-    function doBulk($t, action, mutate) {
-        var ids = selectionIds($t);
-        if (!ids.length) { return; }
-        post("/notification/" + action + "?ids=" + encodeURIComponent(ids.join(","))).then(function () {
-            mutate($t, ids);
-            $t.bootstrapTable('uncheckAll');
-            refreshBulk($t);
-        });
-    }
-    [$alerts, $messages].forEach(function ($t) {
-        $t.on('check.bs.table uncheck.bs.table check-all.bs.table uncheck-all.bs.table page-change.bs.table', function () { refreshBulk($t); });
-    });
-
-    $(document).on('click', '.bulk-mark-read', function () {
-        doBulk(paneTable(this), 'markRead', function ($t, ids) { ids.forEach(function (id) { $t.bootstrapTable('updateByUniqueId', { id: id, row: { read: true } }); }); });
-    });
-    $(document).on('click', '.bulk-mark-unread', function () {
-        doBulk(paneTable(this), 'markUnread', function ($t, ids) { ids.forEach(function (id) { $t.bootstrapTable('updateByUniqueId', { id: id, row: { read: false } }); }); });
-    });
-    $(document).on('click', '.bulk-delete', function () {
-        if (!confirm(t("alertConfirmDelete", "Delete?"))) { return; }
-        doBulk(paneTable(this), 'delete', function ($t, ids) { ids.forEach(function (id) { $t.bootstrapTable('removeByUniqueId', id); }); });
-    });
-    $(document).on('click', '.bulk-mark-all-read', function (e) {
-        e.preventDefault();
-        post("/notification/markAllRead").then(function () { location.reload(); });
-    });
-
-    // Bootstrap-table needs a re-layout when its tab becomes visible.
-    $('a[data-bs-toggle="tab"]').on('shown.bs.tab', function () {
-        $('.tab-pane.active table').bootstrapTable('resetView');
-        loadAlertCells();
-    });
-});
-</script>
-    
+<script type="text/javascript" src="<?= $config["dir"]["root"] ?>/content/pages/notifications/client/notifications-page.js?v=<?= $config["version"] ?>"></script>

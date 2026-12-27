@@ -4,10 +4,10 @@
  * One speech, rendered as the platform's `.resultItem` card.
  *
  * Every surface that displays a media item goes through here — the search grid
- * and the entity detail tabs (via result-grid-item.php) and the playlist page.
- * The two client-rendered surfaces (the player's queue panel, the notifications
- * list) build the same DOM from content/client/js/media-item.js; the two files
- * are mirrors and must be changed together.
+ * and the entity detail tabs (via result-grid-item.php), the playlist page and
+ * the notifications page. The client-rendered surface (the player's queue
+ * panel) builds the same DOM from content/client/js/media-item.js; the two
+ * files are mirrors and must be changed together.
  *
  * Input is the flat queue node mediaQueueNode() produces (modules/entities/
  * media.php), which is what makes a search hit, a stored playlist item and a

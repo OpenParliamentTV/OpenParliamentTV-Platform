@@ -8,11 +8,12 @@
  * the admin-only on-demand matcher trigger.
  *
  * Routed from api/v1/api.php: action=notification,
- *   itemType=list|unreadCount|markRead|markAllRead|preferences|unsubscribe|runMatch
+ *   itemType=list|summary|unreadCount|markRead|markUnread|markAllRead|delete|preferences|unsubscribe|runMatch
  */
 
 require_once(__DIR__ . "/../utilities.php");
 require_once(__DIR__ . "/../../../modules/notifications/notifications.php");
+require_once(__DIR__ . "/../../../modules/notifications/inbox.php");
 
 function notificationRequireUser() {
     $userId = notificationCurrentUserId();
@@ -86,6 +87,39 @@ function notificationUnreadCount($parameter = []) {
 }
 
 /**
+ * What is new, in the shape the bell shows it: the unread count, the alerts that have unread notifications (each with its criteria and how many speeches are new) and the unread messages.
+ */
+function notificationSummary($parameter = []) {
+    global $config;
+    $userId = notificationRequireUser();
+    if (is_array($userId)) { return $userId; }
+
+    $db = getApiDatabaseConnection('platform');
+    if (!is_object($db)) { return $db; }
+
+    $alerts = array_map(function ($group) {
+        return [
+            "type" => "alert",
+            "id" => $group["alertID"],
+            "attributes" => [
+                "criteria" => $group["criteria"],
+                "unread" => $group["unread"],
+                "latest" => $group["latest"],
+            ],
+        ];
+    }, notificationGetAlertGroups($userId, $db));
+
+    $count = (int)$db->getOne("SELECT COUNT(*) FROM ?n WHERE NotificationUserID = ?i AND NotificationRead = 0",
+        $config["platform"]["sql"]["tbl"]["Notification"], $userId);
+
+    return apiSuccessResponse([
+        "unreadCount" => $count,
+        "alerts" => $alerts,
+        "messages" => array_map('notificationRowToObject', notificationGetMessages($userId, 20, $db)),
+    ]);
+}
+
+/**
  * Parse one or more notification ids from a request: accepts `id` (single) and/or
  * `ids` (array or comma-separated string). Returns a list of positive ints.
  */
@@ -102,22 +136,38 @@ function notificationParseIds($parameter) {
 }
 
 /**
- * Set the read flag on one or more of the user's own notifications.
+ * Set the read flag on the user's own notifications. Which ones, the request says in one of three ways: by `id` / `ids`, by `alertID` (everything that alert found) or by `mediaID` (every notification about that speech, whichever alert found it).
  */
 function notificationSetRead($parameter, $read) {
     global $config;
     $userId = notificationRequireUser();
     if (is_array($userId)) { return $userId; }
 
+    $tbl = $config["platform"]["sql"]["tbl"]["Notification"];
     $ids = notificationParseIds($parameter);
-    if (empty($ids)) { return apiErrorMissingParameter("id"); }
+    $alertID = isset($parameter["alertID"]) ? (int)$parameter["alertID"] : 0;
+    $mediaID = isset($parameter["mediaID"]) && is_scalar($parameter["mediaID"]) ? trim((string)$parameter["mediaID"]) : "";
+
+    if (empty($ids) && $alertID <= 0 && $mediaID === "") { return apiErrorMissingParameter("id"); }
 
     $db = getApiDatabaseConnection('platform');
     if (!is_object($db)) { return $db; }
 
-    $db->query("UPDATE ?n SET NotificationRead = ?i WHERE NotificationID IN (?a) AND NotificationUserID = ?i",
-        $config["platform"]["sql"]["tbl"]["Notification"], $read ? 1 : 0, $ids, $userId);
-    return apiSuccessResponse(["ids" => $ids, "read" => (bool)$read, "affected" => $db->affectedRows()]);
+    if (!empty($ids)) {
+        $db->query("UPDATE ?n SET NotificationRead = ?i WHERE NotificationID IN (?a) AND NotificationUserID = ?i",
+            $tbl, $read ? 1 : 0, $ids, $userId);
+        return apiSuccessResponse(["ids" => $ids, "read" => (bool)$read, "affected" => $db->affectedRows()]);
+    }
+
+    if ($alertID > 0) {
+        $db->query("UPDATE ?n SET NotificationRead = ?i WHERE NotificationAlertID = ?i AND NotificationUserID = ?i",
+            $tbl, $read ? 1 : 0, $alertID, $userId);
+        return apiSuccessResponse(["alertID" => $alertID, "read" => (bool)$read, "affected" => $db->affectedRows()]);
+    }
+
+    $db->query("UPDATE ?n SET NotificationRead = ?i WHERE NotificationMediaID = ?s AND NotificationUserID = ?i",
+        $tbl, $read ? 1 : 0, $mediaID, $userId);
+    return apiSuccessResponse(["mediaID" => $mediaID, "read" => (bool)$read, "affected" => $db->affectedRows()]);
 }
 
 function notificationMarkRead($parameter = []) {

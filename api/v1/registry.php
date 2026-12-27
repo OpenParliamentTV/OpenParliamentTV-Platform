@@ -228,6 +228,7 @@ function apiRegistry()
 
         'notification' => ['access' => 'public', 'file' => 'modules/notification.php', 'itemTypes' => [
             'list'        => $req(null, 'notificationList'),
+            'summary'     => $req(null, 'notificationSummary'),
             'unreadCount' => $req(null, 'notificationUnreadCount'),
             'markRead'    => $req(null, 'notificationMarkRead'),
             'markUnread'  => $req(null, 'notificationMarkUnread'),

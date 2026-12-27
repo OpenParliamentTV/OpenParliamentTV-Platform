@@ -135,14 +135,112 @@ header .navMenu {
     width: 200px;
 }
 
-/* On a small screen the menu is a panel below the header, as wide as the window, and its rows are high enough for a finger. It is placed against the navbar instead of its button, and scrolls where the window is lower than the menu. */
+/* The notifications panel of the bell: one row per alert that found something new, and one per unread message */
+header .notificationBellMenu {
+    width: 380px;
+    padding: 0;
+}
+
+/* The unread count stands beside the bell, in a ring of its own */
+.notificationBellCount {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 2px 6px;
+    border: 1px solid currentColor;
+    border-radius: 50rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.notificationBellHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+}
+
+.notificationBellList {
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.notificationBellRow {
+    display: flex;
+    gap: 10px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--border-color);
+    color: inherit;
+    text-decoration: none;
+}
+
+.notificationBellRow:hover {
+    background: var(--secondary-bg-color);
+    color: inherit;
+}
+
+/* Everything the panel lists is unread, which the dot before a row says */
+.notificationBellRow::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-top: 8px;
+    border-radius: 50%;
+    background: var(--primary-fg-color);
+}
+
+.notificationBellRowBody {
+    flex: 1;
+    min-width: 0;
+}
+
+.notificationBellRowBody .criteriaChips .queryItem {
+    margin-bottom: 4px;
+}
+
+.notificationBellRowBody > div {
+    padding: 3px 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.notificationBellRowBody .criteriaChips {
+    white-space: normal;
+}
+
+.notificationBellRowDate {
+    padding: 3px 0;
+    white-space: nowrap;
+    opacity: .7;
+}
+
+.notificationBellEmpty {
+    padding: 24px 14px;
+    border-top: 1px solid var(--border-color);
+    text-align: center;
+    opacity: .7;
+}
+
+.notificationBellFoot {
+    display: block;
+    padding: 12px 14px;
+    border-top: 1px solid var(--border-color);
+    color: inherit;
+    text-align: center;
+    text-decoration: none;
+}
+
+/* On a small screen the menu is a panel below the header, as wide as the window, and its rows are high enough for a finger. It is placed against the navbar instead of its button, and scrolls where the window is lower than the menu. The notifications panel of the bell is placed the same way. */
 @media (max-width: 767.98px) {
-    header .dropdown:has(> .navMenu) {
+    header .dropdown:has(> .navMenu),
+    header .dropdown:has(> .notificationBellMenu) {
         position: static;
     }
 
     /* The open menu shades the rest of the page, from the header down, which takes no input then: a tap on the shade closes the menu and nothing else */
-    header .dropdown:has(> .navMenu.show)::after {
+    header .dropdown:has(> .navMenu.show)::after,
+    header .dropdown:has(> .notificationBellMenu.show)::after {
         content: "";
         position: absolute;
         top: 100%;
@@ -154,7 +252,8 @@ header .navMenu {
         touch-action: none;
     }
 
-    header .dropdown-menu.navMenu {
+    header .dropdown-menu.navMenu,
+    header .dropdown-menu.notificationBellMenu {
         top: 100%;
         left: 0;
         right: 0 !important;
@@ -168,6 +267,18 @@ header .navMenu {
     }
 
     header .navMenu .dropdown-item {
+        padding-top: .9375rem;
+        padding-bottom: .9375rem;
+    }
+
+    /* The list scrolls with its panel */
+    .notificationBellList {
+        max-height: none;
+        overflow-y: visible;
+    }
+
+    .notificationBellHead .btn,
+    .notificationBellFoot {
         padding-top: .9375rem;
         padding-bottom: .9375rem;
     }
@@ -2838,8 +2949,8 @@ table td.thumbnailColumn-organisation .rounded-circle img {
 
 /* ---- The speech card ------------------------------------------------------
    One representation of a media item, wherever speeches are displayed: search
-   results and entity detail tabs (content/components/media-item.php), the
-   playlist page, the player's queue panel and the notifications list
+   results, entity detail tabs, the playlist page and the notifications page
+   (content/components/media-item.php) and the player's queue panel
    (content/client/js/media-item.js). Everything below is generic — a surface
    opts into an element by emitting it, never by restyling the card.
 
@@ -3320,3 +3431,143 @@ body.darkmode .resultItem .resultExcerpt {
     animation-fill-mode: forwards;
 }
 
+/* ---- The notifications page -------------------------------------------------
+   Organised by alert: the unread messages, then one section per alert that
+   found something new, with its new speeches as cards in the grid the search
+   results use. The cards are the shared .resultItem and carry no styling of
+   their own here.
+   --------------------------------------------------------------------------- */
+
+.notificationsHeader,
+.notificationGroupHeader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+}
+
+.notificationsHeader {
+    margin-bottom: 20px;
+}
+
+.notificationsHeader h2 {
+    margin: 0;
+}
+
+.notificationsActions,
+.notificationGroupActions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.notificationMessages {
+    background: var(--primary-bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+}
+
+.notificationMessage {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 12px;
+    padding: 10px 14px;
+}
+
+.notificationMessage + .notificationMessage {
+    border-top: 1px solid var(--border-color);
+}
+
+.notificationMessage h3 {
+    margin: 0;
+}
+
+.notificationMessageDate {
+    white-space: nowrap;
+    opacity: .7;
+}
+
+/* A section is the target of a row in the bell's panel, and comes to stand below the header */
+.notificationGroup {
+    margin-top: 36px;
+    scroll-margin-top: 70px;
+}
+
+.notificationGroupHeader .criteriaChips .queryItem {
+    margin-bottom: 0;
+}
+
+.notificationGroupMore {
+    display: flex;
+    justify-content: center;
+    margin-top: 5px;
+}
+
+/* The speeches that have been read are a step back from the new ones, and so is the way to them: a link, not a button */
+.notificationGroupMore .notificationShowEarlier {
+    border-color: transparent;
+    background: none;
+    text-decoration: underline;
+}
+
+/* The speeches that have been read stand below the new ones, behind a line */
+.notificationEarlier:not(:empty) {
+    margin-top: 20px;
+    border-top: 1px solid var(--border-color);
+}
+
+/* With all new speeches of an alert in the grid, the button to show them all is needed only where the grid holds some of them back */
+@media (min-width: 576px) {
+    .notificationMoreNew.allLoaded {
+        display: none;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .notificationsHeader h2 {
+        flex: 1 1 100%;
+    }
+
+    .notificationsActions,
+    .notificationGroupActions {
+        flex: 1 1 100%;
+        margin-left: 0;
+    }
+
+    /* The buttons share the width and are high enough for a finger */
+    .notificationsActions .btn,
+    .notificationGroupActions .btn,
+    .notificationGroupMore .btn {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+    }
+
+    .notificationMessage {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .notificationMessageDate {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    .notificationMessageRead {
+        grid-column: 3;
+        grid-row: 1 / span 2;
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    /* In one column an alert shows its first three new speeches until it is asked for all */
+    .notificationGroup:not(.expanded) .notificationNew .resultItem:nth-child(n+4) {
+        display: none;
+    }
+
+    .notificationGroup {
+        margin-top: 28px;
+    }
+}

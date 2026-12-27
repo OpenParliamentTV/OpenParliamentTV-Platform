@@ -324,7 +324,7 @@ paths:
                   type: string
         - name: id
           in: query
-          description: Media ID (minimum 4 characters)
+          description: Media ID (minimum 4 characters), or several media IDs separated by commas
           required: false
           schema:
             type: string

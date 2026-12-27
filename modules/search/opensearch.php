@@ -678,11 +678,22 @@ function processRequestParameters($request, &$filter, $getAllResults = false) {
                 
             case "id":
                 if (strlen($requestValue) > 3 && !$getAllResults) {
-                    $filter["must"][] = [
-                        "match_phrase" => [
-                            "id" => $requestValue
-                        ]
-                    ];
+                    // One speech, or several with their ids separated by commas
+                    $mediaIDs = array_values(array_filter(array_map('trim', explode(',', $requestValue)), 'strlen'));
+                    if (count($mediaIDs) > 1) {
+                        $filter["must"][] = [
+                            "bool" => [
+                                "should" => array_map(fn ($mediaID) => ["match_phrase" => ["id" => $mediaID]], $mediaIDs),
+                                "minimum_should_match" => 1
+                            ]
+                        ];
+                    } else {
+                        $filter["must"][] = [
+                            "match_phrase" => [
+                                "id" => $requestValue
+                            ]
+                        ];
+                    }
                 }
                 break;
                 
