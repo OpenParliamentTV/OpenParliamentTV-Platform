@@ -98,7 +98,7 @@ if (!isset($page)) {
 				<?php include(__DIR__ . '/components/notification-bell.php'); ?>
 				<div class="dropdown d-inline">
 					<button class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><?= L::menu(); ?> <span class="icon-menu"></span></button>
-					<div class="dropdown-menu dropdown-menu-end" style="width: 200px;">
+					<div class="dropdown-menu dropdown-menu-end navMenu">
 						<div id="toggleDarkmode" style="padding-left: 1.5rem;" class="navbar-text switch-container <?= ($color_scheme == "dark") ? "active" : "" ?>">
 							<span class="switch">
 								<span class="slider round"></span>
