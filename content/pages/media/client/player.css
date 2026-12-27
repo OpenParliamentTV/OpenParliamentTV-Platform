@@ -1058,7 +1058,7 @@ body {
 }
 
 .queuePanelTitle {
-    font-weight: 600;
+    font-weight: 400;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
