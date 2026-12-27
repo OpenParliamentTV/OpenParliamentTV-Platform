@@ -13,6 +13,7 @@ body {
     --tooltip-bg-color: #D8D3AD; /* Tooltips */
     --video-background-color: #000;
     --border-color: #DFDFDF;
+    --border-hover-color: #9999A1; /* The edge of a control under the pointer: half way between the border and the text colour */
     --shadow-color: #CFCFCF;
     --custom-select-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='currentColor' class='bi bi-chevron-down' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
     --custom-checkbox-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8'%3e%3cpath fill='%23fff' d='M6.564.75l-3.59 3.612-1.538-1.55L0 4.26l2.974 2.99L8 2.193z'/%3e%3c/svg%3e");
@@ -35,6 +36,7 @@ body.darkmode {
     --tooltip-bg-color: #D8D3AD; /* Tooltips */
     --video-background-color: #000;
     --border-color: #676970;
+    --border-hover-color: #ABACB0;
     --shadow-color: #1E1E1E;
     --custom-select-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23FFFFFF' class='bi bi-chevron-down' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
     --custom-checkbox-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8'%3e%3cpath fill='%2336373f' d='M6.564.75l-3.59 3.612-1.538-1.55L0 4.26l2.974 2.99L8 2.193z'/%3e%3c/svg%3e");
@@ -141,13 +143,17 @@ header .notificationBellMenu {
     padding: 0;
 }
 
-/* The unread count stands beside the bell, in a ring of its own */
-.notificationBellCount {
-    display: inline-block;
-    margin-left: 4px;
-    padding: 2px 6px;
-    border: 1px solid currentColor;
-    border-radius: 50rem;
+/* The unread count is a count badge on the top right corner of the bell. A ring in the colour of the bar sets it apart from the bell; it grows to the right with its number */
+.notificationBell .dropdown-toggle {
+    position: relative;
+}
+
+.notificationBell .notificationBellCount {
+    position: absolute;
+    top: -3px;
+    left: calc(50% + 1px);
+    padding: .25em .5em;
+    box-shadow: 0 0 0 2px var(--primary-bg-color);
     font-variant-numeric: tabular-nums;
 }
 
@@ -174,8 +180,20 @@ header .notificationBellMenu {
 }
 
 .notificationBellRow:hover {
-    background: var(--secondary-bg-color);
     color: inherit;
+}
+
+/* A row of the panel shows its edge as a 2px line on the left: in the half tone under the pointer, in the text colour while pressed */
+@media (hover: hover) {
+    .notificationBellRow:hover,
+    .notificationBellFoot:hover {
+        box-shadow: inset 2px 0 0 var(--border-hover-color);
+    }
+}
+
+.notificationBellRow:active,
+.notificationBellFoot:active {
+    box-shadow: inset 2px 0 0 var(--primary-fg-color);
 }
 
 /* Everything the panel lists is unread, which the dot before a row says */
@@ -355,6 +373,23 @@ header .navbarRightOptions .btn {
     border-width: 0px;
 }
 
+/* The buttons at the right of the header have no border: their edge is a ring inside the button, in the half tone under the pointer and in the text colour while the button is pressed or its panel is open */
+@media (hover: hover) {
+    header .navbarRightOptions .btn:not(.langswitch):hover {
+        box-shadow: inset 0 0 0 1px var(--border-hover-color);
+    }
+}
+
+header .navbarRightOptions .btn:not(.langswitch):active,
+header .navbarRightOptions .btn:not(.langswitch)[aria-expanded="true"] {
+    box-shadow: inset 0 0 0 1px var(--primary-fg-color);
+}
+
+/* The languages keep their border */
+header .navbarRightOptions .btn.langswitch {
+    border-width: 1px;
+}
+
 header .navbar-collapse {
     display: block;
     position: static;
@@ -376,13 +411,6 @@ header #navbarNavSettings .nav-item {
     padding: 4px 0;
 }
 
-.navbar button[aria-expanded="true"] {
-    background: var(--primary-fg-color) !important;
-    border-color: var(--primary-fg-color) !important;
-    color: var(--primary-bg-color) !important;
-    border-bottom-right-radius: 0px !important;
-    border-bottom-left-radius: 0px !important;
-}
 
 .betaWarning {
     border-left: 1px solid var(--border-color);
@@ -682,9 +710,6 @@ hr {
     opacity: .7;
 }
 
-.langswitch {
-    border: 1px solid #cfcfcf !important;
-}
 
 .badge.rounded-pill {
     background: var(--highlight-color);
@@ -745,16 +770,38 @@ hr {
     cursor: default;
 }
 
+/* A label that turns Regular when its item is active reserves the width of its Regular form (a hidden copy of its text, data-label), so nothing shifts when the active item changes */
+.nav-label {
+    display: inline-flex;
+    flex-direction: column;
+}
+
+.nav-label::after {
+    content: attr(data-label);
+    display: block;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 400;
+}
+
 .nav-pills .nav-link {
     border-left: 2px solid transparent;
     border-radius: 0 0.375rem 0.375rem 0;
 }
 
-.nav-pills .nav-link:hover {
+@media (hover: hover) {
+    .nav-pills .nav-link:hover {
+        border-color: var(--border-hover-color);
+    }
+}
+
+.nav-pills .nav-link:active {
     border-color: var(--primary-fg-color);
 }
 
 .nav-pills .nav-link.active {
+    font-weight: bolder;
     background-color: var(--primary-bg-color);
     color: var(--primary-fg-color);
     border-color: var(--primary-fg-color);
@@ -793,6 +840,13 @@ textarea {
 }
 */
 
+/* A field in use has its border in the text colour, and no glow */
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--primary-fg-color);
+    box-shadow: none;
+}
+
 .form-floating > label {
     opacity: 0.6;
 }
@@ -817,15 +871,39 @@ textarea {
     font-weight: 400;
 }
 
-.nav-tabs .nav-link:focus, .nav-tabs .nav-link:hover {
-    border-color:  var(--border-color);
+.nav-tabs:not(.modern-tabs) .nav-link:not(.active):focus, .nav-tabs:not(.modern-tabs) .nav-link:not(.active):hover {
+    border-color: transparent;
 }
 
+/* The tab under the pointer shows its outline in the half tone */
+@media (hover: hover) {
+    .nav-tabs:not(.modern-tabs) .nav-link:not(.active):hover {
+        border-color: var(--border-hover-color) var(--border-hover-color) var(--border-color);
+    }
+}
+
+/* A menu item keeps its fill and its text. Its edge is a 2px line on the left: in the half tone under the pointer, in the text colour while pressed and on the item of the current page, which is also Regular */
 .dropdown-item:focus, 
 .dropdown-item:hover,
+.dropdown-item:active,
 .dropdown-item.active {
-    background-color: var(--primary-fg-color);
-    color: var(--primary-bg-color);
+    background-color: var(--primary-bg-color);
+    color: var(--primary-fg-color);
+}
+
+@media (hover: hover) {
+    .dropdown-item:hover {
+        box-shadow: inset 2px 0 0 var(--border-hover-color);
+    }
+}
+
+.dropdown-item:active,
+.dropdown-item.active {
+    box-shadow: inset 2px 0 0 var(--primary-fg-color);
+}
+
+.dropdown-item.active {
+    font-weight: bolder;
 }
 
 .nav-tabs .nav-item.show .nav-link, 
@@ -1073,18 +1151,103 @@ body.darkmode .list-group-item.working, body.darkmode .list-group-item.working:h
     padding: .5em .7em
 }
 
-.btn:not([class^='btn-outline-'], [class*='btn-outline-'], .btn-link, .working, .btn-primary, .btn-success, .btn-danger):hover, 
+/* States. A state shows on the edge of a control, never in its fill or its text: the border of a button or a card, the 2px line of a tab or of a row. Under the pointer the edge is the half tone (--border-hover-color), only where there is a pointer, so that it does not stay behind after a tap; pressed, switched on or open it is the text colour. The variables hold Bootstrap's own state colours in place */
+.btn:not([class^='btn-outline-'], [class*='btn-outline-'], .btn-link, .working, .btn-primary, .btn-success, .btn-danger),
+.btn.btn-outline-primary {
+    --bs-btn-hover-color: var(--primary-fg-color);
+    --bs-btn-hover-bg: var(--primary-bg-color);
+    --bs-btn-hover-border-color: var(--border-color);
+    --bs-btn-active-color: var(--primary-fg-color);
+    --bs-btn-active-bg: var(--primary-bg-color);
+    --bs-btn-active-border-color: var(--primary-fg-color);
+}
+
 .list-group-item:hover,
-.btn:not([class^='btn-outline-'], [class*='btn-outline-'], .btn-link, .working, .btn-primary, .btn-success, .btn-danger):focus, 
 .list-group-item:focus,
+.list-group-item:active,
+.list-group-item:not(.disabled).active {
+    color: var(--primary-fg-color);
+    background-color: var(--primary-bg-color);
+}
+
+@media (hover: hover) {
+    .btn:not([class^='btn-outline-'], [class*='btn-outline-'], .btn-link, .working, .btn-primary, .btn-success, .btn-danger):hover,
+    .btn.btn-outline-primary:hover,
+    .list-group-item:hover {
+        border-color: var(--border-hover-color);
+    }
+}
+
+.btn:not([class^='btn-outline-'], [class*='btn-outline-'], .btn-link, .working, .btn-primary, .btn-success, .btn-danger):active,
 .btn:not([class^='btn-outline-'], [class*='btn-outline-'], .btn-link, .working, .btn-primary, .btn-success, .btn-danger):not(.disabled).active,
-.list-group-item:not(.disabled).active,
-.btn.btn-outline-primary:hover, 
-.btn.btn-outline-primary:focus, 
-.btn.btn-outline-primary:not(.disabled).active {
-    background: var(--primary-fg-color) !important;
-    border-color: var(--primary-fg-color) !important;
-    color: var(--primary-bg-color);
+.btn:not([class^='btn-outline-'], [class*='btn-outline-'], .btn-link, .working, .btn-primary, .btn-success, .btn-danger)[aria-expanded="true"],
+.btn.btn-outline-primary:active,
+.btn.btn-outline-primary:not(.disabled).active,
+.list-group-item:active,
+.list-group-item:not(.disabled).active {
+    border-color: var(--primary-fg-color);
+}
+
+/* Where neighbours share a border (a button without its right border, a list item without its left or its top one), the missing side of the edge is drawn over the border of the neighbour */
+.btn.border-end-0 {
+    position: relative;
+}
+
+@media (hover: hover) {
+    .btn.border-end-0:hover {
+        z-index: 1;
+        box-shadow: 1px 0 0 var(--border-hover-color);
+    }
+
+    .list-group-horizontal > .list-group-item + .list-group-item:hover {
+        box-shadow: -1px 0 0 var(--border-hover-color);
+    }
+
+    .list-group:not(.list-group-horizontal) > .list-group-item + .list-group-item:hover {
+        box-shadow: 0 -1px 0 var(--border-hover-color);
+    }
+}
+
+.btn.border-end-0:active,
+.btn.border-end-0.active,
+.btn.border-end-0[aria-expanded="true"] {
+    z-index: 2;
+    box-shadow: 1px 0 0 var(--primary-fg-color);
+}
+
+.list-group-horizontal > .list-group-item + .list-group-item:active {
+    box-shadow: -1px 0 0 var(--primary-fg-color);
+}
+
+.list-group:not(.list-group-horizontal) > .list-group-item + .list-group-item:active {
+    box-shadow: 0 -1px 0 var(--primary-fg-color);
+}
+
+/* Keyboard focus: a 2px ring in the text colour, 2px outside the control and inside a row of a menu. Never after a click, and not Bootstrap's blue glow */
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+.nav-link:focus-visible,
+.page-link:focus-visible,
+.dropdown-item:focus-visible,
+.list-group-item:focus-visible {
+    outline: 2px solid var(--primary-fg-color);
+    outline-offset: 2px;
+}
+
+.btn {
+    --bs-btn-focus-box-shadow: none;
+}
+
+.nav-link:focus-visible,
+.page-link:focus {
+    box-shadow: none;
+}
+
+.dropdown-item:focus-visible,
+.notificationBellRow:focus-visible,
+.notificationBellFoot:focus-visible {
+    outline-offset: -2px;
 }
 
 .btn[disabled], 
@@ -1237,8 +1400,10 @@ table .thumbnailContainer {
     border: 1px solid #aaaaaa;
 }
 
-.entityItem .entityContainer:not(.partyIndicator):hover {
-    border-color: var(--primary-fg-color);
+@media (hover: hover) {
+    .entityItem .entityContainer:not(.partyIndicator):hover {
+        border-color: var(--border-hover-color);
+    }
 }
 
 /* A faction card is the same 1px frame in the faction's colour, which arrives
@@ -1523,8 +1688,10 @@ table .thumbnailContainer {
     border-radius: 4px;
 }
 
-.structureItem:hover {
-    border-color: var(--primary-fg-color);
+@media (hover: hover) {
+    .structureItem:hover {
+        border-color: var(--border-hover-color);
+    }
 }
 
 .structureItem .structurePath a {
@@ -1614,16 +1781,10 @@ table .thumbnailContainer {
     position: relative;
 }
 
-body.darkmode .entityLinksContainer img, 
-.detailsHeader .btn:hover img, 
-.detailsHeader .btn:focus img {
+body.darkmode .entityLinksContainer img {
     filter: grayscale(1) invert(1) brightness(10) opacity(0.9) !important;
 }
 
-body.darkmode .detailsHeader .btn:hover img,
-body.darkmode .detailsHeader .btn:focus img {
-    filter: grayscale(1) invert(1) brightness(0) opacity(0.9) !important;
-}
 
 .nav-tabs {
     border-bottom-color: var(--border-color);
@@ -1707,14 +1868,15 @@ body.darkmode .detailsHeader .btn:focus img {
     padding: 0.25rem 0.7rem;
 }
 
-.nav-tabs.modern-tabs .nav-link:hover {
-    border-color: var(--primary-fg-color);
+@media (hover: hover) {
+    .nav-tabs.modern-tabs .nav-link:hover {
+        border-color: var(--border-hover-color);
+    }
 }
 
+.nav-tabs.modern-tabs .nav-link:active,
 .nav-tabs.modern-tabs .nav-link.active {
-    background: var(--primary-fg-color);
     border-color: var(--primary-fg-color);
-    color: var(--primary-bg-color);
 }
 
 .tab-content.modern-tabs {
@@ -2090,8 +2252,10 @@ body.fixed .searchContainer {
     cursor: pointer;
 }
 
-.searchContainer .searchInputContainer .queryItem:hover {
-    border-color: var(--primary-fg-color);
+@media (hover: hover) {
+    .searchContainer .searchInputContainer .queryItem:hover {
+        border-color: var(--border-hover-color);
+    }
 }
 
 .searchContainer .searchInputContainer .queryItem.markedForDeletion {
@@ -2162,8 +2326,13 @@ body.fixed .searchContainer {
     opacity: .9;
 }
 .queryRoleOption:hover {
-    background: var(--primary-bg-color, #f0f0f0);
     opacity: 1;
+}
+
+@media (hover: hover) {
+    .queryRoleOption:hover {
+        border-left-color: var(--border-hover-color);
+    }
 }
 .queryRoleOption.active {
     font-weight: bolder;
@@ -2260,9 +2429,18 @@ body.fixed .searchContainer {
 
 .searchSuggestionContainer .suggestionItem.selected, 
 .searchSuggestionContainer .suggestionItem:hover {
-    border-color: var(--primary-fg-color);
     border-radius: 3px;
     cursor: pointer;
+}
+
+@media (hover: hover) {
+    .searchSuggestionContainer .suggestionItem:hover {
+        border-color: var(--border-hover-color);
+    }
+}
+
+.searchSuggestionContainer .suggestionItem.selected {
+    border-color: var(--primary-fg-color);
 }
 
 .searchSuggestionContainer .suggestionItem .suggestionItemLabel {
@@ -2625,7 +2803,7 @@ body.darkmode .searchSuggestionContainer .suggestionItem em {
     font: inherit;
     font-size: .875rem;
     line-height: 1.5;
-    transition: background-color .2s;
+    transition: box-shadow .2s;
 }
 
 .viewToggle button:not(:last-child) {
@@ -2641,13 +2819,21 @@ body.darkmode .searchSuggestionContainer .suggestionItem em {
     border-radius: 0 3px 3px 0;
 }
 
-.viewToggle button.active {
-    position: relative;
-    box-shadow: 0 0 0 1px var(--primary-fg-color);
+
+/* The view in use has an outline in the text colour, which lies on the border of the toggle; the button under the pointer has it in the half tone */
+@media (hover: hover) {
+    .viewToggle button:hover {
+        position: relative;
+        z-index: 1;
+        box-shadow: 0 0 0 1px var(--border-hover-color);
+    }
 }
 
-.viewToggle button:hover {
-    background: var(--secondary-bg-color);
+.viewToggle button:active,
+.viewToggle button.active {
+    position: relative;
+    z-index: 2;
+    box-shadow: 0 0 0 1px var(--primary-fg-color);
 }
 
 .viewToggle .viewToggleLabel {
@@ -2934,8 +3120,10 @@ table td.thumbnailColumn-organisation .rounded-circle img {
     line-height: 1.5;
 }
 
-#speechListContainer .examplesContainer a:hover, #interventionListContainer .examplesContainer a:hover, .searchContainer .examplesContainer a:hover {
-    border-color: var(--primary-fg-color);
+@media (hover: hover) {
+    #speechListContainer .examplesContainer a:hover, #interventionListContainer .examplesContainer a:hover, .searchContainer .examplesContainer a:hover {
+        border-color: var(--border-hover-color);
+    }
 }
 
 .sortDivider {
@@ -3383,10 +3571,24 @@ body.darkmode .resultItem .resultExcerpt {
     background: var(--primary-bg-color);
 }
 
+/* A page keeps its fill and its text: the current one has its border in the text colour, the one under the pointer in the half tone */
+.pagination .page-link:hover,
+.pagination .page-link:focus {
+    color: var(--primary-fg-color);
+    background: var(--primary-bg-color);
+}
+
+@media (hover: hover) {
+    .pagination .page-link:hover {
+        border-color: var(--border-hover-color);
+    }
+}
+
+.pagination .page-link:active,
 .pagination .page-item.active .page-link {
-    color: var(--primary-bg-color);
-    border-color: var(--border-color);
-    background: var(--primary-fg-color);
+    color: var(--primary-fg-color);
+    border-color: var(--primary-fg-color);
+    background: var(--primary-bg-color);
 }
 
 /* Row Action Animations */

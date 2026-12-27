@@ -134,17 +134,17 @@ if (!isset($page)) {
 							} ?>
 						</div>
 						<div class="dropdown-divider"></div>
-						<a class="dropdown-item <?= ($page == "manage") ? "active" : "" ?><?= (empty($_SESSION["login"])) ? " d-none" : "" ?>" href="<?= $config["dir"]["root"] ?>/manage">Dashboard</a>
+						<a class="dropdown-item <?= ($page == "manage") ? "active" : "" ?><?= (empty($_SESSION["login"])) ? " d-none" : "" ?>" href="<?= $config["dir"]["root"] ?>/manage"><span class="nav-label" data-label="Dashboard">Dashboard</span></a>
 						<!--
 						<a class="dropdown-item <?= ($page == "login") ? "active" : "" ?><?= (isset($_SESSION["login"]) && $_SESSION["login"]) ? " d-none" : "" ?>" href="<?= $config["dir"]["root"] ?>/login"><?= L::login(); ?> <span class="icon-login"></span></a>
 						<a class="dropdown-item <?= ($page == "register") ? "active" : "" ?><?= (isset($_SESSION["login"]) && $_SESSION["login"]) ? " d-none" : "" ?>" href="<?= $config["dir"]["root"] ?>/register"><?= L::registerNewAccount(); ?></a>
 						-->
-						<a class="dropdown-item <?= ($page == "logout") ? "active" : "" ?><?= (empty($_SESSION["login"])) ? " d-none" : "" ?>" href="<?= $config["dir"]["root"] ?>/logout"><?= L::logout(); ?> <span class="icon-logout"></span></a>
+						<a class="dropdown-item <?= ($page == "logout") ? "active" : "" ?><?= (empty($_SESSION["login"])) ? " d-none" : "" ?>" href="<?= $config["dir"]["root"] ?>/logout"><span class="nav-label" data-label="<?= hAttr(L::logout()) ?>"><?= L::logout(); ?></span> <span class="icon-logout"></span></a>
 						<!--<div class="dropdown-divider"></div>-->
-						<a class="dropdown-item <?= ($page == "about") ? "active" : "" ?>" href="<?= $config["dir"]["root"] ?>/about"><?= L::about(); ?></a>
+						<a class="dropdown-item <?= ($page == "about") ? "active" : "" ?>" href="<?= $config["dir"]["root"] ?>/about"><span class="nav-label" data-label="<?= hAttr(L::about()) ?>"><?= L::about(); ?></span></a>
 						<div class="dropdown-divider"></div>
-						<a class="dropdown-item <?= ($page == "datapolicy") ? "active" : "" ?>" href="<?= $config["dir"]["root"] ?>/datapolicy"><?= L::dataPolicy(); ?></a>
-						<a class="dropdown-item <?= ($page == "imprint") ? "active" : "" ?>" href="<?= $config["dir"]["root"] ?>/imprint"><?= L::imprint(); ?></a>
+						<a class="dropdown-item <?= ($page == "datapolicy") ? "active" : "" ?>" href="<?= $config["dir"]["root"] ?>/datapolicy"><span class="nav-label" data-label="<?= hAttr(L::dataPolicy()) ?>"><?= L::dataPolicy(); ?></span></a>
+						<a class="dropdown-item <?= ($page == "imprint") ? "active" : "" ?>" href="<?= $config["dir"]["root"] ?>/imprint"><span class="nav-label" data-label="<?= hAttr(L::imprint()) ?>"><?= L::imprint(); ?></span></a>
 					</div>
 				</div>
 			</div>

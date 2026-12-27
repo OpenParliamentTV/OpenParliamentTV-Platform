@@ -8,9 +8,9 @@ if (empty($_SESSION["login"]) || empty($config["allow"]["notifications"])) {
     return;
 }
 ?>
-<div class="dropdown d-inline notificationBell me-1" id="notificationBell">
+<div class="dropdown d-inline notificationBell me-2" id="notificationBell">
 	<button class="btn btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="<?= hAttr(L::notifications()) ?>">
-		<span class="icon-bell-fill" aria-hidden="true"></span><span class="notificationBellCount d-none" id="notificationBellCount"></span>
+		<span class="icon-bell-fill" aria-hidden="true"></span><span class="notificationBellCount badge rounded-pill d-none" id="notificationBellCount"></span>
 		<span class="visually-hidden"><?= L::notifications() ?></span>
 	</button>
 	<div class="dropdown-menu dropdown-menu-end notificationBellMenu">

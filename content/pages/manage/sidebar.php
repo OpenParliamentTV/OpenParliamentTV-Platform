@@ -100,7 +100,7 @@ require_once(__DIR__ . '/../../../modules/utilities/security.php');
                     <a href="<?= $config["dir"]["root"] ?>/manage" 
                        class="nav-link <?= ($page == "manage") ? "active" : "" ?>">
                         <i class="icon-th-large-1 me-2"></i>
-                        <?= L::dashboard(); ?>
+                        <span class="nav-label" data-label="<?= hAttr(L::dashboard()) ?>"><?= L::dashboard(); ?></span>
                     </a>
                 </li>
             </ul>
@@ -115,7 +115,7 @@ require_once(__DIR__ . '/../../../modules/utilities/security.php');
                     <a href="<?= $config["dir"]["root"] ?>/manage/alerts"
                        class="nav-link <?= ($page == "manage-alerts") ? "active" : "" ?>">
                         <i class="icon-bell-fill me-2"></i>
-                        <?= L::alertManageTitle(); ?>
+                        <span class="nav-label" data-label="<?= hAttr(L::alertManageTitle()) ?>"><?= L::alertManageTitle(); ?></span>
                     </a>
                 </li>
                 <?php endif; ?>
@@ -124,7 +124,7 @@ require_once(__DIR__ . '/../../../modules/utilities/security.php');
                     <a href="<?= $config["dir"]["root"] ?>/manage/playlists"
                        class="nav-link <?= ($page == "manage-playlists") ? "active" : "" ?>">
                         <i class="icon-list-numbered me-2"></i>
-                        <?= L::playlistManageTitle(); ?>
+                        <span class="nav-label" data-label="<?= hAttr(L::playlistManageTitle()) ?>"><?= L::playlistManageTitle(); ?></span>
                     </a>
                 </li>
                 <?php endif; ?>
@@ -132,7 +132,7 @@ require_once(__DIR__ . '/../../../modules/utilities/security.php');
                     <a href="<?= $config["dir"]["root"] ?>/manage/users/<?= $_SESSION["userdata"]["id"] ?>"
                        class="nav-link <?= ($page == "manage-users" && isset($_REQUEST["id"]) && (string)$_REQUEST["id"] === (string)$_SESSION["userdata"]["id"]) ? "active" : "" ?>">
                         <i class="icon-user me-2"></i>
-                        <?= L::personalSettings(); ?>
+                        <span class="nav-label" data-label="<?= hAttr(L::personalSettings()) ?>"><?= L::personalSettings(); ?></span>
                     </a>
                 </li>
             </ul>
@@ -147,21 +147,21 @@ require_once(__DIR__ . '/../../../modules/utilities/security.php');
                     <a href="<?= $config["dir"]["root"] ?>/manage/media" 
                        class="nav-link <?= ($page == "manage-media") ? "active" : "" ?>">
                         <i class="icon-play me-2"></i>
-                        <?= L::manageMedia(); ?>
+                        <span class="nav-label" data-label="<?= hAttr(L::manageMedia()) ?>"><?= L::manageMedia(); ?></span>
                     </a>
                 </li>
                 <li class="nav-item">
                     <a href="<?= $config["dir"]["root"] ?>/manage/entities" 
                        class="nav-link <?= ($page == "manage-entities") ? "active" : "" ?>">
                         <i class="icon-tags me-2"></i>
-                        <?= L::manageEntities(); ?>
+                        <span class="nav-label" data-label="<?= hAttr(L::manageEntities()) ?>"><?= L::manageEntities(); ?></span>
                     </a>
                 </li>
                 <li class="nav-item">
                     <a href="<?= $config["dir"]["root"] ?>/manage/structure" 
                        class="nav-link <?= (strpos($page, "manage-structure") === 0) ? "active" : "" ?>">
                         <i class="icon-flow-cascade me-2"></i>
-                        <?= L::manageStructure(); ?>
+                        <span class="nav-label" data-label="<?= hAttr(L::manageStructure()) ?>"><?= L::manageStructure(); ?></span>
                     </a>
                 </li>
             </ul>
@@ -176,35 +176,35 @@ require_once(__DIR__ . '/../../../modules/utilities/security.php');
                     <a href="<?= $config["dir"]["root"] ?>/manage/users" 
                        class="nav-link <?= ($page == "manage-users" && (!isset($_REQUEST["id"]) || (string)$_REQUEST["id"] !== (string)$_SESSION["userdata"]["id"])) ? "active" : "" ?>">
                         <i class="icon-users me-2"></i>
-                        <?= L::manageUsers(); ?>
+                        <span class="nav-label" data-label="<?= hAttr(L::manageUsers()) ?>"><?= L::manageUsers(); ?></span>
                     </a>
                 </li>
                 <li class="nav-item">
                     <a href="<?= $config["dir"]["root"] ?>/manage/import" 
                        class="nav-link <?= ($page == "manage-import") ? "active" : "" ?>">
                         <i class="icon-upload me-2"></i>
-                        <?= L::manageImport(); ?>
+                        <span class="nav-label" data-label="<?= hAttr(L::manageImport()) ?>"><?= L::manageImport(); ?></span>
                     </a>
                 </li>
                 <li class="nav-item">
                     <a href="<?= $config["dir"]["root"] ?>/manage/conflicts" 
                        class="nav-link <?= ($page == "manage-conflicts") ? "active" : "" ?>">
                         <i class="icon-attention me-2"></i>
-                        <?= L::manageConflicts(); ?>
+                        <span class="nav-label" data-label="<?= hAttr(L::manageConflicts()) ?>"><?= L::manageConflicts(); ?></span>
                     </a>
                 </li>
                 <li class="nav-item">
                     <a href="<?= $config["dir"]["root"] ?>/manage/entitySuggestions" 
                        class="nav-link <?= ($page == "manage-entitySuggestions") ? "active" : "" ?>">
                         <i class="icon-lightbulb me-2"></i>
-                        <?= L::manageEntitySuggestions(); ?>
+                        <span class="nav-label" data-label="<?= hAttr(L::manageEntitySuggestions()) ?>"><?= L::manageEntitySuggestions(); ?></span>
                     </a>
                 </li>
                 <li class="nav-item">
                     <a href="<?= $config["dir"]["root"] ?>/manage/settings"
                        class="nav-link <?= ($page == "manage-settings") ? "active" : "" ?>">
                         <i class="icon-cogs me-2"></i>
-                        <?= L::platformSettings(); ?>
+                        <span class="nav-label" data-label="<?= hAttr(L::platformSettings()) ?>"><?= L::platformSettings(); ?></span>
                     </a>
                 </li>
             </ul>

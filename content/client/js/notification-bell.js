@@ -1,5 +1,5 @@
 /**
- * Notification bell: shows the unread count beside the bell and, in its panel, what is new, one row per alert that found something and one per unread message. Every row leads to the notifications page.
+ * Notification bell: shows the unread count as a badge on the bell and, in its panel, what is new, one row per alert that found something and one per unread message. Every row leads to the notifications page.
  *
  * It also keeps the read state: a speech that is opened in the player has been read, whichever alert found it and wherever the link to it stood.
  *
