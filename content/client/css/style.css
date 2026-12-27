@@ -323,14 +323,10 @@ header .navbar .container-fluid > div:first-child.flex-fill {
     }
 }
 
-/* When center options are present (media player pages), reserve more space */
-header .navbar .container-fluid:has(.navbarCenterOptions) > div:first-child {
-    max-width: calc(100% - 250px); /* Reserve space for center options + menu */
-}
-
-@media (max-width: 768px) {
+/* When center options are present (media player pages), reserve more space. Not on a small screen, where they are a bar at the bottom of the window. */
+@media (min-width: 768px) {
     header .navbar .container-fluid:has(.navbarCenterOptions) > div:first-child {
-        max-width: calc(100% - 180px); /* Less space on smaller screens */
+        max-width: calc(100% - 250px); /* Reserve space for center options + menu */
     }
 }
 

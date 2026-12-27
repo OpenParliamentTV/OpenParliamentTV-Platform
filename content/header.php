@@ -20,7 +20,8 @@ if (!isset($page)) {
 					} 
 					
 				} else {
-					$brandClass = "d-none d-lg-inline";
+					// Left out where the center options stand beside it and take its room: on a small screen they are a bar at the bottom of the window
+					$brandClass = "d-inline d-md-none d-lg-inline";
 				}
 				?>
 					<?php
